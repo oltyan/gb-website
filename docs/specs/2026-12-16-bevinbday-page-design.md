@@ -468,3 +468,5 @@ H.264 + AAC) and then watched once in full by Chris before upload.
   are unaffected.
 - **Short screens scroll.** A screen too short for the whole birthday page
   scrolls rather than cutting off its foot.
+- **Hornpipe level.** The looping hornpipe plays at 80% rather than full
+  volume. Under a greeting it still drops by 90%, to a tenth of that level.

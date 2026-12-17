@@ -1,8 +1,9 @@
-// Web Audio for the party scene: one looping music track, one voice at a
-// time, music ducked to 10% under a voice. The context must be created and
+// Web Audio for the party scene: one looping music track at 80%, one voice at
+// a time, music ducked to a tenth of that under a voice. The context must be created and
 // resumed inside a user gesture (the Play click); main.js does that.
 
-export const DUCK = 0.1;
+export const MUSIC = 0.8; // base level of the looping track
+export const DUCK = 0.1; // share of MUSIC left under a voice
 
 function fetchLoader(ctx) {
   return async (url) => {
@@ -33,7 +34,7 @@ export function createAudio(ctx, load = fetchLoader(ctx)) {
     }
     return cache.get(url);
   };
-  const level = () => (muted ? 0 : current ? DUCK : 1);
+  const level = () => (muted ? 0 : current ? MUSIC * DUCK : MUSIC);
   const apply = () => music.gain.setTargetAtTime(level(), ctx.currentTime, 0.08);
 
   function endVoice(result) {
