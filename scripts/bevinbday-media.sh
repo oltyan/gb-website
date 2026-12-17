@@ -5,7 +5,7 @@
 #
 #   scripts/bevinbday-media.sh <source-dir> <out-dir> [film.mp4]
 #
-# <out-dir> mirrors the bucket prefix: film.mp4, hornpipe.mp3,
+# <out-dir> mirrors the served media folder: film.mp4, hornpipe.mp3,
 # members/<Name>.jpg, members/<Name>Note.mp3. The film defaults to the render
 # in tools/bevinbday-film/out/ (see that folder's README).
 set -euo pipefail

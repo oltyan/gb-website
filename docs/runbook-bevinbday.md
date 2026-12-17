@@ -1,8 +1,7 @@
 # `/bevinbday` — film and media runbook
 
-The page is off (404) until `BEVINBDAY_ASSETS_URL` is set. Its media lives in
-the CDN bucket under `bevinbday/`, outside the mm-sporekles uploader (which
-takes images only, 25 MB max). Spec:
+The page is off (404) until `BEVINBDAY_ASSETS_URL` is set. Its media is served by
+the site itself from `/data/bevinbday` in its data volume on mycelium (step 5). Spec:
 `docs/specs/2026-12-16-bevinbday-page-design.md`.
 
 Source files: `/mnt/d/Pictures/Metal Birthday` (Windows
@@ -65,46 +64,35 @@ cd ~/projects/gb-website && FLASK_ENV=development BEVINBDAY_ASSETS_URL=/static/b
 
 Open `http://localhost:5000/bevinbday`. (Run `FLASK_ENV=development .venv/bin/flask --app app db upgrade` once first if `grogblossoms.db` does not exist. `make dev` also works but runs `sync-design`, which needs the mm-sporekles checkout.)
 
-## 5. Upload
+## 5. Copy the media to mycelium
 
-Needs an AWS profile that can write to `gb-design-assets` and invalidate
-distribution `E1KERTUPUSBD9U`. Confirm first:
+The site serves the media itself, from the folder `/data/bevinbday` in its
+data volume (`gb_data`), at `/bevinbday/media/`. The CDN bucket is not used:
+its policy refuses every writer except the mm-sporekles uploader's own
+account, and that uploader takes images only, 25 MB max.
 
-**RUN ON: any host with mm-cli-admin SSO**
+Get the staging folder from step 3 (`app/static/bevinbday-dev/`: `film.mp4`,
+`hornpipe.mp3` and `members/`) onto mycelium as `~/bevinbday-media`, for
+example:
 
-```bash
-aws s3 ls s3://gb-design-assets/ --profile mm-cli-admin
-```
-
-If that lists `assets/` and `manifest.json`, upload and invalidate:
-
-**RUN ON: YOUR WINDOWS DESKTOP (WSL), the machine that built the staging folder in step 3, with mm-cli-admin SSO**
+**RUN ON: YOUR WINDOWS DESKTOP (WSL)**
 
 ```bash
-aws s3 sync ~/projects/gb-website/app/static/bevinbday-dev/ s3://gb-design-assets/bevinbday/ --profile mm-cli-admin --cache-control "public, max-age=300"
+scp -r ~/projects/gb-website/app/static/bevinbday-dev mycelium:bevinbday-media
 ```
 
-**RUN ON: any host with mm-cli-admin SSO**
+Then copy it into the volume and list it:
+
+**RUN ON: MYCELIUM**
 
 ```bash
-aws cloudfront create-invalidation --distribution-id E1KERTUPUSBD9U --paths "/bevinbday/*" --profile mm-cli-admin
+docker cp ~/bevinbday-media/. gb-website-app:/data/bevinbday && docker exec gb-website-app ls -lR /data/bevinbday
 ```
 
-`sync` never deletes: a file removed locally stays in the bucket. Check:
-
-**RUN ON: any host**
-
-```bash
-curl -sI https://design-assets.grogblossoms.com/bevinbday/film.mp4 | head -5
-```
-
-**RUN ON: any host**
-
-```bash
-curl -s -o /dev/null -w "%{http_code}\n" -H "Range: bytes=0-99" https://design-assets.grogblossoms.com/bevinbday/film.mp4
-```
-
-Expect `200` with `content-type: video/mp4`, then `206`.
+Expect `film.mp4` (about 28 MB), `hornpipe.mp3` and `members/` with seven
+photos and one `<Name>Note.mp3` per recorded greeting. The volume survives
+deploys and container recreation. `docker cp` never deletes: to remove a stale
+file, `docker exec gb-website-app rm /data/bevinbday/<file>`.
 
 ## 6. Switch the page on (once)
 
@@ -114,7 +102,7 @@ Expect `200` with `content-type: video/mp4`, then `206`.
 vim /opt/gb-website/secrets.env
 ```
 
-Add the line `BEVINBDAY_ASSETS_URL=https://design-assets.grogblossoms.com/bevinbday/`, then:
+Add the line `BEVINBDAY_ASSETS_URL=/bevinbday/media/`, then:
 
 **RUN ON: MYCELIUM**
 
@@ -122,18 +110,32 @@ Add the line `BEVINBDAY_ASSETS_URL=https://design-assets.grogblossoms.com/bevinb
 cd /Users/chris/Projects/gb-website && docker compose up -d --force-recreate
 ```
 
-To switch it off again, remove the line and recreate the container.
+Check it:
 
-Then run the manual checks from the spec's Testing section on the live URL, on
-desktop Chrome, desktop Safari and an iPhone.
+**RUN ON: any host**
+
+```bash
+curl -s -o /dev/null -w "%{http_code} %{content_type}\n" -H "Range: bytes=0-99" https://www.grogblossoms.com/bevinbday/media/film.mp4
+```
+
+Expect `206 video/mp4`. To switch the page off again, remove the line and
+recreate the container: the page and its media both return 404.
+
+Then run the manual checks from the spec's Testing section on
+`https://www.grogblossoms.com/bevinbday`, on desktop Chrome, desktop Safari
+and an iPhone.
 
 ## Replacing the film, or adding a greeting
 
-1. Film: edit `tools/bevinbday-film/film.html`, repeat steps 1–3 and 5. No site deploy is needed.
+1. Film: edit `tools/bevinbday-film/film.html`, repeat steps 1–3 and 5. No site deploy is needed. Visitors may get the old film for up to five minutes (the media is cached that long).
 2. Greeting: put `<Name>Note.mp3|wav|m4a` in the source folder, repeat steps 3 and 5, and set that member's `greeting` to `"<Name>Note.mp3"` in `app/bevinbday.py` and merge.
 
 ## Notes
 
-- The mm-sporekles uploader ignores the `bevinbday/` prefix: it does not list
-  it in `manifest.json` and only deletes keys it is asked to delete.
+- The media folder can be moved with `BEVINBDAY_MEDIA_DIR` (default
+  `/data/bevinbday`). `BEVINBDAY_ASSETS_URL` may still be any other base URL
+  that serves the same file names; the `/bevinbday/media/` route is only used
+  when the setting points at it.
+- The film is served by the site's two gunicorn workers through the Cloudflare
+  tunnel. That suits a handful of visitors, not real traffic.
 - Unlisted is not private. Anyone with a URL can fetch these files.

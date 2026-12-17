@@ -29,7 +29,7 @@ data entry.
 | Question | Decision |
 |---|---|
 | Audience | Unlisted: reachable by direct link only. |
-| Where media lives | Copied directly into the Grog Blossoms CDN bucket. |
+| Where media lives | In the site's own data volume on mycelium, served by the site (amended 2026-12-17; the CDN bucket refuses direct copies). |
 | Page look | Standalone page, no site nav or footer. Dedication and film are dark; the birthday scene is an illuminated manuscript page on parchment. |
 | Font | **Almendra** bold (Google Fonts) everywhere: dedication, film lyrics, nameplate, birthday title. Chosen from a four-font comparison for readability. |
 | Dedication | "To Bevin, From the Grog Blossoms" in the film's font, play button under it. |
@@ -252,9 +252,11 @@ with the asset base URL and the member list. The response sets
 One value in `app/config.py` and `.env.example`, default empty:
 
 - `BEVINBDAY_ASSETS_URL` — base URL of the media folder. In production,
-  `https://design-assets.grogblossoms.com/bevinbday/`, set in `secrets.env`
+  `/bevinbday/media/`, set in `secrets.env`
   on mycelium (hand-maintained; not a secret, just where this app's
   production env lives). Empty means the page is off.
+- `BEVINBDAY_MEDIA_DIR` — folder the `/bevinbday/media/` route serves,
+  default `/data/bevinbday`.
 
 ### Member list
 
@@ -284,18 +286,28 @@ typo fails a test rather than rendering a broken tile.
 
 ### Hosting
 
-The site's upload path (the mm-sporekles sidecar) accepts images, fonts and
-CSS only and caps uploads at 25 MB, so this media bypasses it. Files are
-copied with the AWS CLI into the tenant bucket `gb-design-assets` (CloudFront
-distribution `E1KERTUPUSBD9U`, hostname `design-assets.grogblossoms.com`; all
-from `mm-sporekles/tenants.yml`) under one prefix:
+*Amended 2026-12-17.* The first design copied the media into the tenant
+bucket `gb-design-assets` with the AWS CLI. That cannot work: the bucket
+policy (`mm-sporekles/infra/modules/tenant/s3.tf`) denies every write except
+from the mm-sporekles sidecar's own IAM user, and the sidecar accepts images,
+fonts and CSS only, capped at 25 MB. The site serves the media itself instead.
+
+Files live in the site's data volume on mycelium, in `/data/bevinbday`
+(`BEVINBDAY_MEDIA_DIR`), copied in with `docker cp`:
 
 ```
-bevinbday/film.mp4          video/mp4
-bevinbday/hornpipe.mp3      audio/mpeg
-bevinbday/members/<Name>.jpg
-bevinbday/members/<Name>Note.mp3
+film.mp4                video/mp4
+hornpipe.mp3            audio/mpeg
+members/<Name>.jpg
+members/<Name>Note.mp3
 ```
+
+A second route, `GET /bevinbday/media/<path>`, serves them. It returns 404
+whenever the page is off, answers range requests (206), sends
+`Cache-Control: public, max-age=300` and `X-Robots-Tag: noindex, nofollow`,
+and cannot reach outside its folder. Production sets
+`BEVINBDAY_ASSETS_URL=/bevinbday/media/`. The media is same-origin, so no
+CORS header is needed to decode audio.
 
 Greetings arrive as MP3, WAV or M4A (phone voice memos). The runbook
 converts every greeting to MP3 with ffmpeg before copying, and levels its
@@ -305,25 +317,16 @@ not modified.
 
 Member photos are resized on upload, not served as shot: the sources run up
 to 2.2 MB each, so the runbook converts every photo to a JPEG about 800 px on
-its long side (roughly 100 KB) with ffmpeg before copying. Bucket keys are
+its long side (roughly 100 KB) with ffmpeg before copying. File names are
 case-sensitive, so the names in `MEMBERS` must match the uploaded files
 exactly.
 
-Checked in the mm-sporekles source (2026-12-17):
-
-- The sidecar only deletes a key on an explicit delete of that key, and its
-  manifest builder skips prefixes it does not know. `bevinbday/` is therefore
-  left alone and does not appear in the public `manifest.json`.
-- The distribution serves the whole bucket and sends
-  `Access-Control-Allow-Origin: *` on every response, which the page needs to
-  decode audio fetched from another hostname.
-
-Filenames are fixed. Replacing a file is: copy over the same key, then
-invalidate `/bevinbday/*`. No config change, no deploy. The film render is
+Filenames are fixed. Replacing a file is: copy over the same name in the
+volume. No config change, no deploy. The film render is
 already web-ready (H.264 yuv420p + AAC, `-movflags +faststart`) and is
 uploaded as rendered.
 
-`docs/runbook-bevinbday.md` holds the exact copy and invalidate commands, each
+`docs/runbook-bevinbday.md` holds the exact copy commands, each
 labelled with the machine it runs on. The upload script finds each
 member's greeting whatever its capitalisation or extension.
 
@@ -379,8 +382,8 @@ same family in small capitals.
 - `noindex` in both the meta tag and the response header.
 - No `Disallow` line in `robots.txt`: that would publish the path.
 
-Unlisted is not private. Anyone with the URL can watch, and the media URLs on
-the CDN are public. Band members' photos and voices are therefore reachable
+Unlisted is not private. Anyone with the URL can watch, and the media URLs are
+public. Band members' photos and voices are therefore reachable
 by anyone who has the link. No password or expiring link is in scope.
 
 ## Testing
@@ -441,9 +444,9 @@ H.264 + AAC) and then watched once in full by Chris before upload.
 
 ## Risk
 
-- **AWS access.** The copy and invalidation need credentials that can write
-  to `gb-design-assets` and invalidate the distribution. Confirm which profile
-  has that before writing the runbook commands.
+- **Serving from mycelium.** The film streams from the site's two gunicorn
+  workers through the Cloudflare tunnel. Fine for a handful of visitors; real
+  traffic would need a proper media host.
 
 ## Out of scope
 
