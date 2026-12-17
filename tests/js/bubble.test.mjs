@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { nextGap, createBubbleCycle, BUBBLE_STAY } from "../../app/static/bevinbday/bubble.js";
 import { mulberry32 } from "./rng.mjs";
 
-test("the bubble stays 5 seconds", () => {
-  assert.equal(BUBBLE_STAY, 5);
+test("the bubble stays 7 seconds", () => {
+  assert.equal(BUBBLE_STAY, 7);
 });
 
 test("gaps run from 10 to 20 seconds", () => {
@@ -50,17 +50,19 @@ function rig(rand) {
   return { log, cycle, run, timers };
 }
 
-test("it appears after the gap, stays 5 seconds, and comes back", () => {
+test("it appears after the gap, stays 7 seconds, and comes back", () => {
   const r = rig(() => 0); // every gap is 10 s
   r.cycle.start();
   r.run(9999);
   assert.deepEqual(r.log, []);
   r.run(1);
   assert.deepEqual(r.log, ["show 10000"]);
-  r.run(5000);
-  assert.deepEqual(r.log, ["show 10000", "hide 15000"]);
+  r.run(6999);
+  assert.deepEqual(r.log, ["show 10000"]);
+  r.run(1);
+  assert.deepEqual(r.log, ["show 10000", "hide 17000"]);
   r.run(10000);
-  assert.deepEqual(r.log, ["show 10000", "hide 15000", "show 25000"]);
+  assert.deepEqual(r.log, ["show 10000", "hide 17000", "show 27000"]);
 });
 
 test("a click closes it at once and the next gap starts from the click", () => {
@@ -70,7 +72,7 @@ test("a click closes it at once and the next gap starts from the click", () => {
   r.cycle.close();
   assert.deepEqual(r.log, ["show 10000", "hide 11000"]);
   r.run(9999);
-  assert.equal(r.log.length, 2); // the old 5-second timer did not fire
+  assert.equal(r.log.length, 2); // the old 7-second timer did not fire
   r.run(1);
   assert.deepEqual(r.log, ["show 10000", "hide 11000", "show 21000"]);
 });

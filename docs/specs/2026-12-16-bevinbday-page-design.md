@@ -500,4 +500,4 @@ H.264 + AAC) and then watched once in full by Chris before upload.
   voice (hence `?v=3`), so the voice is heard as the clip reaches its frame,
   0.4 seconds after the click.
 - **Jeslyn's bubble, more often.** The gap before each appearance is 10 to
-  20 seconds, down from 20 to 60.
+  20 seconds, down from 20 to 60, and it stays 7 seconds rather than 5.
