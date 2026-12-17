@@ -1,6 +1,14 @@
 from datetime import date, datetime
 
-from flask import Blueprint, abort, current_app, make_response, render_template, request
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    make_response,
+    render_template,
+    request,
+    send_from_directory,
+)
 
 from app import bevinbday as bevinbday_data
 from app.extensions import db
@@ -171,6 +179,22 @@ def bevinbday():
             hornpipe_url=bevinbday_data.asset_url(base, "hornpipe.mp3"),
             members=bevinbday_data.load_members(base),
         )
+    )
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+
+@bp.get("/bevinbday/media/<path:filename>")
+def bevinbday_media(filename: str):
+    """The birthday page's media, from a local folder. Off (404) with the page.
+
+    Used when BEVINBDAY_ASSETS_URL is `/bevinbday/media/`. Range requests are
+    answered (206), which video seeking and iOS playback need.
+    """
+    if not (current_app.config.get("BEVINBDAY_ASSETS_URL") or "").strip():
+        abort(404)
+    resp = send_from_directory(
+        current_app.config["BEVINBDAY_MEDIA_DIR"], filename, conditional=True, max_age=300
     )
     resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     return resp

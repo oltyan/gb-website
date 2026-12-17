@@ -2,7 +2,7 @@
 
 Plain data plus a loader. File names follow the source folder's convention
 (`<Name>.jpg`, `<Name>Note.mp3`) and live under `members/` in the assets
-folder. Bucket keys are case-sensitive: names here must match the uploaded
+folder. File names are case-sensitive: names here must match the uploaded
 files exactly. `greeting` is None until that member's recording is uploaded.
 An entry with `"action": "replay"` has no greeting: its tile replays the film.
 """

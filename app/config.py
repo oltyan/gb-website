@@ -15,6 +15,7 @@ class Config:
     SPOREKLES_API_BASE: str
     SPOREKLES_TENANT: str
     BEVINBDAY_ASSETS_URL: str
+    BEVINBDAY_MEDIA_DIR: str
     SMTP_HOST: str
     SMTP_PORT: int
     SMTP_USER: str
@@ -51,6 +52,7 @@ def load_config(name: str = "production") -> Config:
         SPOREKLES_API_BASE=_env("SPOREKLES_API_BASE", "http://mm-sporekles-api:3000"),
         SPOREKLES_TENANT=_env("SPOREKLES_TENANT", "gb"),
         BEVINBDAY_ASSETS_URL=_env("BEVINBDAY_ASSETS_URL", ""),
+        BEVINBDAY_MEDIA_DIR=_env("BEVINBDAY_MEDIA_DIR", "/data/bevinbday"),
         SMTP_HOST=_env("SMTP_HOST"),
         SMTP_PORT=int(_env("SMTP_PORT", "587")),
         SMTP_USER=_env("SMTP_USER"),
