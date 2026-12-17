@@ -157,6 +157,22 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
+// A click or tap on a balloon blows it off the nearer side. The canvas sits
+// behind the page and takes no pointer events, so the page listens instead;
+// clicks on the faces and the mute link are theirs alone.
+canvas.parentElement.addEventListener("click", (e) => {
+  if (!raf || e.target.closest("button")) return;
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  balloons.blowAt(
+    clock,
+    ((e.clientX - box.left) * canvas.width) / box.width,
+    ((e.clientY - box.top) * canvas.height) / box.height,
+    canvas.width,
+    canvas.height,
+  );
+});
+
 function startScene() {
   if (reduceMotion || raf) return;
   clock = 0;

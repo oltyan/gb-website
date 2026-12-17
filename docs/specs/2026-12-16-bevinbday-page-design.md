@@ -455,3 +455,16 @@ H.264 + AAC) and then watched once in full by Chris before upload.
 - Re-timing or re-mixing either music track.
 - Password protection, expiring links, view analytics.
 - An admin UI for the member list or media.
+
+## Amendments, 2026-12-17 (after launch)
+
+- **Credits.** Two small lines follow the instruction line at the bottom left:
+  the hornpipe credit (“Tricky’s Song (The Sailor’s Hornpipe)” by Dan Paladin,
+  from Castle Crashers © The Behemoth) and the death-metal credit.
+- **Portraits** sit centred in the space between the title and the foot of the
+  page, not against the foot.
+- **Balloons can be clicked.** A click or tap on a balloon blows that one
+  balloon off the nearer side of the screen. Clicks on faces and the mute link
+  are unaffected.
+- **Short screens scroll.** A screen too short for the whole birthday page
+  scrolls rather than cutting off its foot.

@@ -46,6 +46,26 @@ export function createSlotPicker(n, rand) {
   };
 }
 
+const BLOW_ACCEL = 1.1; // screen widths per second squared
+const HIT_SLACK = 1.3; // the target is a little bigger than the body: fingers are not mouse pointers
+// Blown far enough that the whole balloon is past either side edge.
+function offSide(b, t) {
+  const dt = t - b.blownAt;
+  const x = b.x + b.dir * BLOW_ACCEL * dt * dt;
+  return x < -0.15 || x > 1.15;
+}
+
+// Where a live balloon is drawn on a w x h canvas: body centre and radius.
+export function balloonGeometry(b, w, h) {
+  const r = Math.max(14, Math.min(w, h) * 0.03);
+  const tall = r * 4.2; // body + knot + string
+  return {
+    r,
+    cx: b.x * w + b.sway * r * 0.6,
+    cy: h + r * 1.2 - b.p * (h + tall + r * 1.2),
+  };
+}
+
 export function createBalloons({
   rand = Math.random,
   maxVisible = MAX_VISIBLE,
@@ -59,7 +79,7 @@ export function createBalloons({
     // Call once per frame with the scene clock (seconds). At most one balloon
     // spawns per call, so a long gap between calls cannot release a burst.
     update(t) {
-      list = list.filter((b) => t - b.born < b.rise);
+      list = list.filter((b) => t - b.born < b.rise && !(b.blownAt !== undefined && offSide(b, t)));
       if (t >= nextSpawn) {
         if (list.length < maxVisible) {
           list.push({
@@ -77,13 +97,31 @@ export function createBalloons({
     live(t) {
       return list.map((b) => {
         const age = t - b.born;
+        const dt = b.blownAt === undefined ? 0 : Math.max(0, t - b.blownAt);
         return {
-          x: b.x,
+          x: b.x + (b.dir || 0) * BLOW_ACCEL * dt * dt,
           p: Math.min(1, Math.max(0, age / b.rise)),
           sway: Math.sin(age * b.swayHz * Math.PI * 2 + b.phase),
+          tilt: (b.dir || 0) * Math.min(0.7, dt * 2.4), // leans into the gust
           color: b.color,
         };
       });
+    },
+    // A click or tap at canvas pixel (px, py): the front-most balloon under it
+    // is blown off the nearer side of the screen. Returns whether one was hit.
+    blowAt(t, px, py, w, h) {
+      const live = this.live(t);
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].blownAt !== undefined) continue;
+        const g = balloonGeometry(live[i], w, h);
+        const dx = (px - g.cx) / (g.r * HIT_SLACK);
+        const dy = (py - g.cy) / (g.r * 1.15 * HIT_SLACK);
+        if (dx * dx + dy * dy > 1) continue;
+        list[i].blownAt = t;
+        list[i].dir = g.cx < w / 2 ? -1 : 1;
+        return true;
+      }
+      return false;
     },
     count() { return list.length; },
   };
@@ -92,16 +130,13 @@ export function createBalloons({
 // Balloon body is about 6% of the shorter side wide; it starts fully below the
 // bottom edge and ends fully above the top.
 export function drawBalloons(ctx, w, h, balloons) {
-  const r = Math.max(14, Math.min(w, h) * 0.03);
-  const tall = r * 4.2; // body + knot + string
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   for (const b of balloons) {
-    const cx = b.x * w + b.sway * r * 0.6;
-    const cy = h + r * 1.2 - b.p * (h + tall + r * 1.2);
+    const { r, cx, cy } = balloonGeometry(b, w, h);
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(b.sway * 0.07);
+    ctx.rotate(b.sway * 0.07 + (b.tilt || 0));
     ctx.strokeStyle = INK;
     ctx.lineWidth = Math.max(2, r * 0.12);
     // string

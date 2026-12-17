@@ -37,6 +37,9 @@ body {
   transition: opacity 600ms ease, visibility 0s;
 }
 
+/* A screen too short for the whole birthday page scrolls instead of cutting off its foot. */
+#bday-party { overflow-y: auto; }
+
 /* ---------- Dedication: dark, thin gold border ---------- */
 #bday-dedication { background: radial-gradient(ellipse at 50% 45%, #231a12 0, var(--bday-bg) 70%); }
 .bday-ded-frame {
@@ -83,7 +86,7 @@ body {
 .bday-page {
   position: relative; flex: 1 0 auto; width: 100%; min-height: 100%;
   display: flex; flex-direction: column; align-items: center;
-  padding: clamp(2.5rem, 7vh, 5rem) clamp(2.5rem, 12vw, 11rem) clamp(5rem, 13vh, 7.5rem);
+  padding: clamp(2.5rem, 7vh, 5rem) clamp(2.5rem, 12vw, 11rem) clamp(7.5rem, 17vh, 9.5rem);
   overflow: hidden; /* the corner bosses overhang the frame by a couple of px */
   /* The frame's inner edge: inset + border + 9px of rules. */
   --frame-in: calc(clamp(10px, 2.2vmin, 26px) + clamp(8px, 1.3vmin, 16px) + 9px);
@@ -140,7 +143,7 @@ body {
 
 /* Medallions. */
 .bday-members {
-  position: relative; z-index: 2; margin-top: auto;
+  position: relative; z-index: 2; margin-top: auto; margin-bottom: auto; /* centred below the title */
   display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end;
   gap: clamp(0.9rem, 2.2vw, 2.1rem); max-width: 80rem;
 }
@@ -195,12 +198,13 @@ body {
   background: rgba(233, 220, 190, 0.5); pointer-events: none;
 }
 
-/* Instruction line (bottom left) and the one control (bottom right). */
-.bday-hint {
+/* Instruction line and credits (bottom left) and the one control (bottom right). */
+.bday-foot {
   position: absolute; z-index: 2; left: clamp(3.2rem, 8vw, 7rem); bottom: calc(var(--frame-in) + 0.6rem);
-  max-width: 62%; margin: 0; font-style: italic; font-weight: 700;
-  font-size: clamp(0.85rem, 1.45vw, 1.3rem); color: #6a573b;
+  max-width: 66%; color: #6a573b; font-style: italic;
 }
+.bday-hint { margin: 0; font-weight: 700; font-size: clamp(0.85rem, 1.45vw, 1.3rem); }
+.bday-credit { margin: 0.2em 0 0; font-size: clamp(0.68rem, 1vw, 0.95rem); line-height: 1.25; }
 .bday-controls {
   position: absolute; z-index: 2; right: clamp(3.2rem, 8vw, 7rem); bottom: calc(var(--frame-in) + 0.6rem);
 }
@@ -238,8 +242,8 @@ body {
 }
 
 @media (max-width: 40rem) {
-  .bday-page { padding-left: 2.6rem; padding-right: 2.6rem; padding-bottom: 8rem; }
-  .bday-hint { left: 2.6rem; right: 2.6rem; max-width: none; bottom: calc(var(--frame-in) + 2.6rem); }
+  .bday-page { padding-left: 2.6rem; padding-right: 2.6rem; padding-bottom: 12.5rem; }
+  .bday-foot { left: 2.6rem; right: 2.6rem; max-width: none; bottom: calc(var(--frame-in) + 2.6rem); }
   .bday-controls { right: 2.6rem; bottom: calc(var(--frame-in) + 0.5rem); }
 }
 
