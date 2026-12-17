@@ -277,3 +277,24 @@ def test_main_imports_only_its_sibling_modules(client):
 def test_main_has_no_watch_again_control(client):
     src = client.get("/static/bevinbday/main.js").data.decode()
     assert "bday-again" not in src
+
+
+CREDIT_HORNPIPE = (
+    "“Tricky’s Song (The Sailor’s Hornpipe)” by Dan Paladin, "
+    "from Castle Crashers © The Behemoth."
+)
+CREDIT_METAL = (
+    "All deathmetal composed by Chris Oltyan, and many vocal chords were harmed "
+    "in the making of this music video."
+)
+
+
+def test_credits_follow_the_instruction_line(client, on):
+    body = client.get("/bevinbday").data.decode()
+    hint = body.index('id="bday-hint"')
+    hornpipe = body.index(CREDIT_HORNPIPE)
+    metal = body.index(CREDIT_METAL)
+    assert hint < hornpipe < metal
+    foot = body[body.index('<div class="bday-foot">') : body.index('<div class="bday-controls">')]
+    assert 'id="bday-hint"' in foot
+    assert foot.count('class="bday-credit"') == 2

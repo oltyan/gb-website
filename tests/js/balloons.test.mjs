@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  SLOTS, MAX_VISIBLE, INK, BALLOON_COLORS, createSlotPicker, createBalloons, drawBalloons,
+  SLOTS, MAX_VISIBLE, INK, BALLOON_COLORS, createSlotPicker, createBalloons, drawBalloons, balloonGeometry,
 } from "../../app/static/bevinbday/balloons.js";
 import { mulberry32 } from "./rng.mjs";
 
@@ -100,4 +100,81 @@ test("drawing is flat: ink outline, plain fill, no gradients or shadows", () => 
   assert.ok(fills.includes("#8f2a1a"), "body filled in its colour");
   assert.ok(fills.every((f) => f === "#8f2a1a"), `only the body colour: ${fills}`);
   assert.ok(strokes >= 2, "outline and string are drawn in ink");
+});
+
+// A balloon part-way up a 1000 x 800 canvas, and the point at its centre.
+function risen(seed = 3, t = 4) {
+  const b = createBalloons({ rand: mulberry32(seed) });
+  b.update(0);
+  const [one] = b.live(t);
+  const g = balloonGeometry(one, 1000, 800);
+  return { b, t, one, g };
+}
+
+test("clicking a balloon blows it off the nearer side and removes it", () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const { b, t, one, g } = risen(seed);
+    assert.equal(b.blowAt(t, g.cx, g.cy, 1000, 800), true, `seed ${seed}: hit`);
+    const dir = g.cx < 500 ? -1 : 1;
+    let prev = b.live(t)[0].x;
+    assert.ok(Math.abs(prev - one.x) < 1e-9, "starts where it was");
+    let gone = false;
+    for (let dt = 0.05; dt < 3; dt += 0.05) {
+      b.update(t + dt);
+      const now = b.live(t + dt).find((x) => x.color === one.color && x.tilt);
+      if (!now) { gone = true; break; }
+      assert.ok((now.x - prev) * dir > 0, `seed ${seed}: keeps moving to its side`);
+      assert.ok(now.tilt * dir > 0, "leans the way it is blown");
+      prev = now.x;
+    }
+    assert.ok(gone, `seed ${seed}: removed within three seconds`);
+  }
+});
+
+test("a blown balloon is off-screen before it is removed", () => {
+  const { b, t, g } = risen(4);
+  b.blowAt(t, g.cx, g.cy, 1000, 800);
+  let lastX = null;
+  for (let dt = 0.02; dt < 3; dt += 0.02) {
+    b.update(t + dt);
+    const now = b.live(t + dt).find((x) => x.tilt);
+    if (!now) break;
+    lastX = now.x;
+  }
+  const r = g.r / 1000;
+  assert.ok(lastX < -r || lastX > 1 + r, `last seen at ${lastX}`);
+});
+
+test("a click that misses every balloon does nothing", () => {
+  const { b, t, g } = risen(5);
+  assert.equal(b.blowAt(t, g.cx + g.r * 4, g.cy, 1000, 800), false);
+  assert.equal(b.blowAt(t, g.cx, g.cy - g.r * 4, 1000, 800), false);
+  assert.equal(b.live(t)[0].tilt, 0);
+});
+
+test("one click blows one balloon, and a blown balloon cannot be hit again", () => {
+  const b = createBalloons({ rand: mulberry32(21) });
+  for (let t = 0; t < 8; t += 1 / 30) b.update(t);
+  const t = 8;
+  const all = b.live(t);
+  assert.ok(all.length >= 2);
+  const g = balloonGeometry(all[0], 1000, 800);
+  assert.equal(b.blowAt(t, g.cx, g.cy, 1000, 800), true);
+  assert.equal(b.blowAt(t, g.cx, g.cy, 1000, 800), false, "already blown");
+  assert.equal(b.live(t + 0.2).filter((x) => x.tilt !== 0).length, 1);
+});
+
+test("geometry matches where the balloon is drawn", () => {
+  let at = null;
+  const ctx = new Proxy({}, {
+    get(target, prop) {
+      if (prop === "translate") return (x, y) => { at = [x, y]; };
+      return () => {};
+    },
+    set() { return true; },
+  });
+  const item = { x: 0.3, p: 0.5, sway: -0.4, tilt: 0, color: "#8f2a1a" };
+  drawBalloons(ctx, 1000, 800, [item]);
+  const g = balloonGeometry(item, 1000, 800);
+  assert.deepEqual(at, [g.cx, g.cy]);
 });
