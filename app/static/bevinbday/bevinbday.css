@@ -213,9 +213,11 @@ body {
 }
 /* No greeting yet, or one that failed to load: faded, no pointer. */
 .bday-member:disabled { cursor: default; color: #7c6a4e; }
-.bday-member:disabled .bday-member__medal { filter: grayscale(0.2); }
+/* Bubble-only members (a speech bubble, no recording) are not faded. */
+.bday-member--bubble-only:disabled { color: var(--ink); }
+.bday-member:disabled:not(.bday-member--bubble-only) .bday-member__medal { filter: grayscale(0.2); }
 /* An opaque parchment wash, not transparency: balloons must not show through the photo. */
-.bday-member:disabled .bday-member__medal::after {
+.bday-member:disabled:not(.bday-member--bubble-only) .bday-member__medal::after {
   content: ""; position: absolute; inset: -8px; border-radius: 50%;
   background: rgba(233, 220, 190, 0.5); pointer-events: none;
 }
