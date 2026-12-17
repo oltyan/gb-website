@@ -488,3 +488,8 @@ H.264 + AAC) and then watched once in full by Chris before upload.
   closes it at once. It stops when the film is replayed and starts again
   with the party. It is shown under reduced motion too (it does not move).
   Any member can be given one through the `bubble` field.
+- **Greeting address revision.** Mark's greeting is requested as
+  `MarkNote.mp3?v=2`. His tile went live before the file was uploaded, and
+  the CDN told browsers to keep that "not found" answer for four hours; the
+  new address makes every browser fetch it afresh. `greeting_rev` in
+  `app/bevinbday.py` does the same for any greeting that is replaced.

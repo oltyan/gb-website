@@ -128,7 +128,7 @@ and an iPhone.
 ## Replacing the film, or adding a greeting
 
 1. Film: edit `tools/bevinbday-film/film.html`, repeat steps 1–3 and 5. No site deploy is needed. Visitors may get the old film for up to five minutes (the media is cached that long).
-2. Greeting: put `<Name>Note.mp3|wav|m4a` in the source folder, repeat steps 3 and 5, and set that member's `greeting` to `"<Name>Note.mp3"` in `app/bevinbday.py` and merge.
+2. Greeting: put `<Name>Note.mp3|wav|m4a` in the source folder, repeat steps 3 and 5, and set that member's `greeting` to `"<Name>Note.mp3"` in `app/bevinbday.py` and merge. When replacing a recording that is already live, or if the change went live before the file was in the container, also raise that member's `greeting_rev` (start at 2): browsers keep the old answer for up to four hours otherwise.
 
 3. Medallion clip (Mark's sword swing): the clip is a strip of square frames in one JPEG, made from a GIF. It needs `ffmpeg`.
 
