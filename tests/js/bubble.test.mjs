@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { nextGap, createBubbleCycle, BUBBLE_STAY } from "../../app/static/bevinbday/bubble.js";
 import { mulberry32 } from "./rng.mjs";
 
-test("the bubble stays 5 seconds", () => {
-  assert.equal(BUBBLE_STAY, 5);
+test("the bubble stays 7 seconds", () => {
+  assert.equal(BUBBLE_STAY, 7);
 });
 
-test("gaps run from 20 seconds to a minute", () => {
-  assert.equal(nextGap(() => 0), 20);
-  assert.equal(nextGap(() => 0.5), 40);
-  assert.ok(nextGap(() => 0.999999) < 60);
+test("gaps run from 10 to 20 seconds", () => {
+  assert.equal(nextGap(() => 0), 10);
+  assert.equal(nextGap(() => 0.5), 15);
+  assert.ok(nextGap(() => 0.999999) < 20);
   const rand = mulberry32(7);
   let lo = Infinity, hi = 0;
   for (let i = 0; i < 2000; i++) {
@@ -18,8 +18,8 @@ test("gaps run from 20 seconds to a minute", () => {
     lo = Math.min(lo, g);
     hi = Math.max(hi, g);
   }
-  assert.ok(lo >= 20 && lo < 22, `shortest ${lo}`);
-  assert.ok(hi <= 60 && hi > 58, `longest ${hi}`);
+  assert.ok(lo >= 10 && lo < 10.5, `shortest ${lo}`);
+  assert.ok(hi <= 20 && hi > 19.5, `longest ${hi}`);
 });
 
 // Hand-cranked timers: run(ms) advances the clock, firing what falls due.
@@ -50,37 +50,39 @@ function rig(rand) {
   return { log, cycle, run, timers };
 }
 
-test("it appears after the gap, stays 5 seconds, and comes back", () => {
-  const r = rig(() => 0); // every gap is 20 s
+test("it appears after the gap, stays 7 seconds, and comes back", () => {
+  const r = rig(() => 0); // every gap is 10 s
   r.cycle.start();
-  r.run(19999);
+  r.run(9999);
   assert.deepEqual(r.log, []);
   r.run(1);
-  assert.deepEqual(r.log, ["show 20000"]);
-  r.run(5000);
-  assert.deepEqual(r.log, ["show 20000", "hide 25000"]);
-  r.run(20000);
-  assert.deepEqual(r.log, ["show 20000", "hide 25000", "show 45000"]);
+  assert.deepEqual(r.log, ["show 10000"]);
+  r.run(6999);
+  assert.deepEqual(r.log, ["show 10000"]);
+  r.run(1);
+  assert.deepEqual(r.log, ["show 10000", "hide 17000"]);
+  r.run(10000);
+  assert.deepEqual(r.log, ["show 10000", "hide 17000", "show 27000"]);
 });
 
 test("a click closes it at once and the next gap starts from the click", () => {
   const r = rig(() => 0);
   r.cycle.start();
-  r.run(21000);
+  r.run(11000);
   r.cycle.close();
-  assert.deepEqual(r.log, ["show 20000", "hide 21000"]);
-  r.run(19999);
-  assert.equal(r.log.length, 2); // the old 5-second timer did not fire
+  assert.deepEqual(r.log, ["show 10000", "hide 11000"]);
+  r.run(9999);
+  assert.equal(r.log.length, 2); // the old 7-second timer did not fire
   r.run(1);
-  assert.deepEqual(r.log, ["show 20000", "hide 21000", "show 41000"]);
+  assert.deepEqual(r.log, ["show 10000", "hide 11000", "show 21000"]);
 });
 
 test("stop hides it and schedules nothing more", () => {
   const r = rig(() => 0);
   r.cycle.start();
-  r.run(20000);
+  r.run(10000);
   r.cycle.stop();
-  assert.deepEqual(r.log, ["show 20000", "hide 20000"]);
+  assert.deepEqual(r.log, ["show 10000", "hide 10000"]);
   assert.equal(r.timers.size, 0);
   r.run(120000);
   r.cycle.close();
@@ -95,6 +97,6 @@ test("starting twice keeps one schedule; it can start again after a stop", () =>
   assert.equal(r.timers.size, 1);
   r.cycle.stop();
   r.cycle.start();
-  r.run(20000);
-  assert.deepEqual(r.log, ["show 20000"]);
+  r.run(10000);
+  assert.deepEqual(r.log, ["show 10000"]);
 });

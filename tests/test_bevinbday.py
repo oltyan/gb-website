@@ -21,7 +21,7 @@ def test_real_roster_loads():
     with_greeting = {m.name: m.greeting_url for m in members if m.greeting_url}
     assert with_greeting == {
         "Jeslyn": BASE + "members/JeslynNote.mp3",
-        "Mark": BASE + "members/MarkNote.mp3",
+        "Mark": BASE + "members/MarkNote.mp3?v=3",
         "Amanda": BASE + "members/AmandaNote.mp3",
         "Curtis": BASE + "members/CurtisNote.mp3",
     }
@@ -82,6 +82,10 @@ def test_load_members_percent_encodes_file_names():
         {"name": "A", "photo": "A.jpg", "action": "explode"},
         {"name": "A", "photo": "A.jpg", "action": "replay", "greeting": "ANote.mp3"},
         {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "bubble": ""},
+        {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "greeting_rev": 0},
+        {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "greeting_rev": "2"},
+        {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "greeting_rev": True},
+        {"name": "A", "photo": "A.jpg", "greeting_rev": 2},
         {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "bubble": 3},
         {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "animation": "A.jpg"},
         {
@@ -122,6 +126,20 @@ def test_load_members_reads_an_animation():
     assert m.animation == bevinbday.Animation(
         url=BASE + "members/A%20Swing.jpg", delays_ms=(100, 80, 120), voice_frame=1
     )
+
+
+def test_greeting_rev_is_added_to_the_greeting_address_only():
+    entry = {"name": "A", "photo": "A.jpg", "greeting": "A Note.mp3", "greeting_rev": 3}
+    (m,) = bevinbday.load_members(BASE, [entry])
+    assert m.greeting_url == BASE + "members/A%20Note.mp3?v=3"
+    assert m.photo_url == BASE + "members/A.jpg"
+
+
+def test_marks_greeting_has_a_fresh_address():
+    members = {m.name: m for m in bevinbday.load_members(BASE)}
+    assert members["Mark"].greeting_url == BASE + "members/MarkNote.mp3?v=3"
+    for name in ("Jeslyn", "Amanda", "Curtis"):
+        assert members[name].greeting_url == BASE + f"members/{name}Note.mp3"
 
 
 def test_load_members_reads_a_bubble():
@@ -261,7 +279,7 @@ def test_roster_shows_four_play_badges_and_one_replay_badge(client, on):
     badged = sorted(n for n, (_, f) in by_name.items() if "bday-badge--play" in f)
     assert badged == ["Amanda", "Curtis", "Jeslyn", "Mark"]
     for name in badged:
-        assert f'data-greeting="{BASE}members/{name}Note.mp3"' in by_name[name][0]
+        assert f'data-greeting="{BASE}members/{name}Note.mp3' in by_name[name][0]
     for name in ("Keith", "Melissa"):
         opening, full = by_name[name]
         assert "disabled" in opening
@@ -277,7 +295,7 @@ def test_marks_tile_carries_the_swing_and_no_other_does(client, on):
     assert f'data-anim="{BASE}members/MarkSwing.jpg"' in opening
     assert f'data-anim-delays="{",".join(["100"] * 16)}"' in opening
     assert 'data-anim-voice="4"' in opening
-    assert f'data-greeting="{BASE}members/MarkNote.mp3"' in opening
+    assert f'data-greeting="{BASE}members/MarkNote.mp3?v=3"' in opening
     assert sum("bday-member__anim" in f for _, f in tiles) == 1
     assert re.search(r'<span class="bday-member__anim"[^>]*\bhidden\b', full)
 

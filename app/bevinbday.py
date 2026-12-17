@@ -11,6 +11,9 @@ Two optional extras:
   (one square frame per delay, made by scripts/bevinbday-sprite.sh) shown in
   the medallion when the tile is clicked. The greeting starts when the strip
   reaches `voice_frame` (counted from 0). Needs a greeting.
+- `"greeting_rev": N`: adds `?v=N` to the greeting's address, so browsers
+  holding an old answer for it (a "not found" from before the upload, or a
+  replaced recording) fetch it afresh. Raise it whenever that is needed.
 - `"bubble": "text"`: a speech bubble that pops up beside the portrait now and
   then.
 """
@@ -31,6 +34,9 @@ MEMBERS: list[dict] = [
         "name": "Mark",
         "photo": "Mark.jpg",
         "greeting": "MarkNote.mp3",
+        # 2: went live before the file was uploaded, so browsers cached "not
+        # found". 3: silence trimmed from both ends of the recording.
+        "greeting_rev": 3,
         # linkSwing.gif frames 8-23; the voice starts on its frame 12.
         "animation": {"file": "MarkSwing.jpg", "delays_ms": [100] * 16, "voice_frame": 4},
     },
@@ -119,6 +125,14 @@ def load_members(base_url: str, raw: list[dict] | None = None) -> list[Member]:
             raise ValueError(
                 f"bevinbday member {name!r}: an action and a greeting cannot be combined"
             )
+        rev = entry.get("greeting_rev")
+        if rev is not None and (not _is_int(rev) or rev < 1 or not greeting):
+            raise ValueError(
+                f"bevinbday member {name!r}: greeting_rev must be a whole number on a greeting"
+            )
+        greeting_url = asset_url(base_url, f"members/{greeting}") if greeting else None
+        if rev is not None:
+            greeting_url = f"{greeting_url}?v={rev}"
         bubble = entry.get("bubble")
         if bubble is not None and (not isinstance(bubble, str) or not bubble.strip()):
             raise ValueError(f"bevinbday member {name!r}: bubble must be text")
@@ -126,7 +140,7 @@ def load_members(base_url: str, raw: list[dict] | None = None) -> list[Member]:
             Member(
                 name=name,
                 photo_url=asset_url(base_url, f"members/{photo}"),
-                greeting_url=asset_url(base_url, f"members/{greeting}") if greeting else None,
+                greeting_url=greeting_url,
                 replays_film=action == "replay",
                 animation=_animation(entry, base_url, bool(greeting)),
                 bubble=bubble,
