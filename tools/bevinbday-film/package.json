@@ -1,0 +1,14 @@
+{
+  "name": "bevinbday-film",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Renders the /bevinbday music video (film.html) to film.mp4. Not part of the site.",
+  "scripts": {
+    "check": "node render.mjs --check",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0"
+  }
+}
