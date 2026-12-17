@@ -64,7 +64,7 @@
       </h1>
       <div class="bday-members">
         {% for m in members %}
-        <button class="bday-member{% if m.replays_film %} bday-member--replay{% endif %}" type="button"
+        <button class="bday-member{% if m.replays_film %} bday-member--replay{% endif %}{% if m.bubble and not m.greeting_url and not m.replays_film %} bday-member--bubble-only{% endif %}" type="button"
                 {% if m.replays_film %}data-action="replay" aria-label="{{ m.name }}: play the music video again"{% elif m.greeting_url %}data-greeting="{{ m.greeting_url }}" aria-label="Play {{ m.name }}'s birthday message"{% else %}disabled aria-label="{{ m.name }}"{% endif %}
                 {%- if m.animation %} data-anim="{{ m.animation.url }}" data-anim-delays="{{ m.animation.delays_ms | join(',') }}" data-anim-voice="{{ m.animation.voice_frame }}"{% endif %}
                 {%- if m.bubble %} data-bubble="{{ m.bubble }}"{% endif %}>

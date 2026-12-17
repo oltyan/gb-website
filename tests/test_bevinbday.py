@@ -154,10 +154,11 @@ def test_members_have_no_animation_or_bubble_unless_given():
     assert m.bubble is None
 
 
-def test_only_mark_swings_and_only_jeslyn_has_a_bubble():
+def test_only_mark_swings_and_jeslyn_and_keith_have_bubbles():
     members = {m.name: m for m in bevinbday.load_members(BASE)}
     assert [n for n, m in members.items() if m.animation] == ["Mark"]
-    assert [n for n, m in members.items() if m.bubble] == ["Jeslyn"]
+    assert [n for n, m in members.items() if m.bubble] == ["Jeslyn", "Keith"]
+    assert members["Keith"].bubble == "Happy Birthday!"
     swing = members["Mark"].animation
     assert swing.url == BASE + "members/MarkSwing.jpg"
     assert swing.delays_ms == (100,) * 16  # linkSwing.gif frames 8-23
@@ -300,12 +301,25 @@ def test_marks_tile_carries_the_swing_and_no_other_does(client, on):
     assert re.search(r'<span class="bday-member__anim"[^>]*\bhidden\b', full)
 
 
-def test_jeslyns_tile_carries_the_bubble_and_no_other_does(client, on):
+def test_jeslyn_and_keith_carry_bubbles_and_no_other_does(client, on):
     tiles = _tiles(client.get("/bevinbday").data.decode())
     with_bubble = [o for o, _ in tiles if "data-bubble" in o]
-    assert len(with_bubble) == 1
+    assert len(with_bubble) == 2
     assert 'data-bubble="Be sure to like and subscribe to my OnlyFlams!"' in with_bubble[0]
     assert "Jeslyn" in with_bubble[0]
+    assert 'data-bubble="Happy Birthday!"' in with_bubble[1]
+    assert "Keith" in with_bubble[1]
+
+
+def test_keith_is_not_faded_and_has_no_play_badge(client, on):
+    tiles = _tiles(client.get("/bevinbday").data.decode())
+    marked = [(o, f) for o, f in tiles if "bday-member--bubble-only" in o]
+    assert len(marked) == 1
+    opening, full = marked[0]
+    assert "Keith</span>" in full
+    assert "disabled" in opening
+    assert "data-greeting" not in opening
+    assert "bday-badge" not in full
 
 
 def test_member_without_greeting_is_disabled_and_has_no_badge(client, on, monkeypatch):
