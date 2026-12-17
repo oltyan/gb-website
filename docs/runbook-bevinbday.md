@@ -46,7 +46,7 @@ cd ~/projects/gb-website && scripts/bevinbday-media.sh "/mnt/d/Pictures/Metal Bi
 
 Read the `greeting:` / `no greeting yet:` lines. Every member listed under
 `greeting:` must have `"greeting": "<Name>Note.mp3"` in `MEMBERS` in
-`app/bevinbday.py` (at launch: Jeslyn, Amanda, Curtis); the rest stay `None`.
+`app/bevinbday.py` (currently: Jeslyn, Mark, Amanda, Curtis); the rest stay `None`.
 Chris's tile replays the film and takes no greeting. Changing `MEMBERS` is a
 code change: commit, merge, let Jenkins deploy.
 

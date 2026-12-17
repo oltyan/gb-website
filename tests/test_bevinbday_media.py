@@ -97,7 +97,7 @@ def test_every_roster_greeting_is_produced_under_its_exact_name(src, film, tmp_p
     out = tmp_path / "out"
     assert _run(src, out, film).returncode == 0
     wanted = {m["greeting"] for m in bevinbday.MEMBERS if m.get("greeting")}
-    assert wanted == {"JeslynNote.mp3", "AmandaNote.mp3", "CurtisNote.mp3"}
+    assert wanted == {"JeslynNote.mp3", "MarkNote.mp3", "AmandaNote.mp3", "CurtisNote.mp3"}
     for name in wanted:
         assert (out / "members" / name).is_file(), name
 

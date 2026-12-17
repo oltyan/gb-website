@@ -21,6 +21,7 @@ def test_real_roster_loads():
     with_greeting = {m.name: m.greeting_url for m in members if m.greeting_url}
     assert with_greeting == {
         "Jeslyn": BASE + "members/JeslynNote.mp3",
+        "Mark": BASE + "members/MarkNote.mp3",
         "Amanda": BASE + "members/AmandaNote.mp3",
         "Curtis": BASE + "members/CurtisNote.mp3",
     }
@@ -96,11 +97,11 @@ def test_config_defaults_to_off(app):
     assert app.config["BEVINBDAY_ASSETS_URL"] == ""
 
 
-def test_greetings_at_launch_are_jeslyn_amanda_and_curtis():
+def test_greetings_are_jeslyn_mark_amanda_and_curtis():
     greetings = {m["name"]: m.get("greeting") for m in bevinbday.MEMBERS}
     assert greetings == {
         "Jeslyn": "JeslynNote.mp3",
-        "Mark": None,
+        "Mark": "MarkNote.mp3",
         "Keith": None,
         "Chris": None,
         "Melissa": None,
@@ -195,14 +196,14 @@ def test_chris_is_the_middle_tile_and_replays_the_film(client, on):
     assert sum('data-action="replay"' in o for o, _ in tiles) == 1
 
 
-def test_launch_roster_shows_three_play_badges_and_one_replay_badge(client, on):
+def test_roster_shows_four_play_badges_and_one_replay_badge(client, on):
     tiles = _tiles(client.get("/bevinbday").data.decode())
     by_name = {re.search(r"bday-member__name\">([^<]+)<", f).group(1): (o, f) for o, f in tiles}
     badged = sorted(n for n, (_, f) in by_name.items() if "bday-badge--play" in f)
-    assert badged == ["Amanda", "Curtis", "Jeslyn"]
+    assert badged == ["Amanda", "Curtis", "Jeslyn", "Mark"]
     for name in badged:
         assert f'data-greeting="{BASE}members/{name}Note.mp3"' in by_name[name][0]
-    for name in ("Mark", "Keith", "Melissa"):
+    for name in ("Keith", "Melissa"):
         opening, full = by_name[name]
         assert "disabled" in opening
         assert "bday-badge" not in full
