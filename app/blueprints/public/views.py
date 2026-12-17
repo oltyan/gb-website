@@ -1,7 +1,8 @@
 from datetime import date, datetime
 
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, abort, current_app, make_response, render_template, request
 
+from app import bevinbday as bevinbday_data
 from app.extensions import db
 from app.models import (
     CrewMember,
@@ -155,3 +156,21 @@ def crows_nest_submit():
     db.session.commit()
     send_inquiry_notification(inq)
     return render_template("public/crows_nest_thanks.html", inq=inq)
+
+
+@bp.get("/bevinbday")
+def bevinbday():
+    """Unlisted birthday page. Off (404) until its assets URL is configured."""
+    base = (current_app.config.get("BEVINBDAY_ASSETS_URL") or "").strip()
+    if not base:
+        abort(404)
+    resp = make_response(
+        render_template(
+            "public/bevinbday.html",
+            film_url=bevinbday_data.asset_url(base, "film.mp4"),
+            hornpipe_url=bevinbday_data.asset_url(base, "hornpipe.mp3"),
+            members=bevinbday_data.load_members(base),
+        )
+    )
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp

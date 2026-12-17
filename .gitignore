@@ -37,3 +37,11 @@ infra/errored.tfstate
 .vscode/
 .idea/
 .DS_Store
+
+# /bevinbday film tool: deps, art prepared from source paintings, and renders
+tools/bevinbday-film/node_modules/
+tools/bevinbday-film/art/
+tools/bevinbday-film/out/
+
+# /bevinbday local media (built by scripts/bevinbday-media.sh; never committed)
+app/static/bevinbday-dev/

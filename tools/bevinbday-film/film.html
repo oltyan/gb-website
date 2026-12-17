@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bevin film</title>
+<!-- THE FONT. This film must match the page (app/templates/public/bevinbday.html).
+     To change it, change the <link> below and --bday-font under it. Nothing else. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&display=block" rel="stylesheet">
+<style>
+:root{--bday-font:"Almendra",Georgia,serif}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden;background:#060403}
+#stage{position:absolute;inset:0;will-change:transform}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 30%,rgba(0,0,0,.9) 100%)}
+.card{position:absolute;border:5px solid #c8a02a;box-shadow:0 0 0 2px #5a1a10,0 10px 26px rgba(0,0,0,.8);opacity:0;background:#111}
+.card img{display:block;height:100%}
+#bevin{position:absolute;left:800px;top:370px;width:360px;height:500px;transform:translate(-50%,-50%);padding:16px;opacity:0;
+ background:linear-gradient(135deg,#f0d77a,#c8a02a 30%,#7a5c10 50%,#c8a02a 70%,#f0d77a);
+ box-shadow:0 0 0 5px #3a2608,0 0 0 11px #c8a02a,0 0 0 14px #5a1a10,0 0 0 22px #a8841e,0 0 0 25px #2a1a06,0 18px 50px rgba(0,0,0,.9)}
+#bevin .in{width:100%;height:100%;box-shadow:inset 0 0 0 3px #2a1a06;overflow:hidden;position:relative}
+#bevin img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+#bevin .plate{position:absolute;left:50%;bottom:-58px;transform:translateX(-50%);background:linear-gradient(#e4c765,#a8841e);border:2px solid #3a2608;padding:2px 26px 4px;font:700 34px var(--bday-font);color:#2a1a06;white-space:nowrap}
+#book{position:absolute;left:130px;top:60px;width:1340px;height:760px;z-index:3;opacity:0;border-radius:10px;box-shadow:0 0 0 10px #3a2410,0 0 0 14px #1c1108,0 30px 80px #000;
+ background:linear-gradient(90deg,rgba(60,35,10,.35) 0,rgba(0,0,0,0) 5%,rgba(0,0,0,0) 44%,rgba(60,35,10,.55) 49.6%,rgba(20,10,0,.8) 50%,rgba(60,35,10,.55) 50.4%,rgba(0,0,0,0) 56%,rgba(0,0,0,0) 95%,rgba(60,35,10,.35) 100%),radial-gradient(ellipse at 50% 50%,#f1e6c8,#dcc99c 85%,#c5ad78)}
+#book i{position:absolute;top:34px;bottom:34px;width:574px;border:10px solid #1d3a78;outline:4px solid #c8a02a;outline-offset:-16px;box-shadow:0 0 0 4px #c8a02a,inset 0 0 0 10px #8f2a1a}
+#book b{position:absolute;inset:0;border-radius:10px;background:url(art/skyDarkness.png) -170px -450px/1680px 1680px no-repeat;filter:grayscale(1) contrast(1.3);mix-blend-mode:multiply;opacity:.34}
+#book i.l{left:40px}#book i.r{right:40px}
+#bflash{position:absolute;inset:0;background:#fff;opacity:0;mix-blend-mode:screen}
+#lyr{position:absolute;left:60px;right:60px;top:716px;height:180px;z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;font:700 60px/1.1 var(--bday-font);color:#eadbb0;text-shadow:0 0 26px rgba(200,60,30,.6),0 3px 0 #000,0 0 5px #000}
+#red{position:absolute;inset:0;background:#b00a00;opacity:0;mix-blend-mode:screen;pointer-events:none}
+#red2{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(200,0,0,0) 35%,rgba(200,0,0,.9) 100%);opacity:0}
+#black{position:absolute;inset:0;background:#000;opacity:1}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="vig"></div>
+  <div id="book"><b></b><i class="l"></i><i class="r"></i></div>
+  <div id="cards" style="position:absolute;inset:0;z-index:6"></div>
+  <div id="bevin"><div class="in"><img src="art/Bevin.png" alt=""><div id="bflash"></div></div><div class="plate">Bevin</div></div>
+  <div id="dark" style="position:absolute;inset:-60px;background:#000;opacity:0;z-index:8"></div>
+  <div id="lyr"></div>
+</div>
+<div id="red"></div><div id="red2"></div><div id="black"></div>
+
+<!-- THE TIMING TABLES. Every time is seconds from the start of MetalVocalsF.mp3,
+     measured from the track and confirmed by Chris against a rendered preview.
+     tests/js/film-timing.test.mjs checks this block against the spec. -->
+<script type="application/json" id="film-data">
+{
+  "fps": 30,
+  "duration": 70.87,
+  "beat": 0.4075,
+  "beatsPerBar": 4,
+  "firstBeat": 40.28,
+  "chorusEnd": 66.95,
+  "fadeIn": [0.3, 3.0],
+  "fadeOut": [67.0, 68.2],
+  "fadeToBlack": [26.9, 33.5],
+  "book": { "in": [0.8, 9.3], "end": 34.5 },
+  "bevinAppears": 36.31,
+  "bevinY": 370,
+  "hits": [36.31, 37.64, 38.98, 40.15],
+  "horrorLift": [[37.64, 30], [38.98, 60]],
+  "inkSwitchAt": 29.6,
+  "ink": { "dark": [42, 28, 16], "cream": [234, 219, 176] },
+  "pageRgb": [214, 196, 154],
+  "verse": [
+    { "start": 11.0, "end": 16.6, "text": "In ages past a great darkness rose in the land", "pic": "Darkness" },
+    { "start": 17.4, "end": 21.2, "text": "The peasants look up at the sky in fear", "pic": "DarknessSky" },
+    { "start": 21.9, "end": 26.5, "text": "Their tears flowed and their knees weakened", "pic": "Crying" },
+    { "start": 26.9, "end": 31.5, "text": "Because they knew a horror was coming", "pic": null },
+    { "start": 31.9, "end": 33.9, "text": "and they were peasants", "pic": null }
+  ],
+  "horror": [
+    { "start": 34.9, "end": 36.9, "text": "That horror was you", "size": 84 },
+    { "start": 37.5, "end": 38.6, "text": "You", "size": 100, "below": true, "y": 705 },
+    { "start": 38.9, "end": 40.15, "text": "YOU", "size": 140, "below": true, "y": 712 }
+  ],
+  "chorus": [
+    { "start": 40.28, "bars": 1, "word": "HAPPY!", "pic": null },
+    { "start": 41.91, "bars": 1, "word": "BIRTHDAY!", "pic": null },
+    { "start": 43.54, "bars": 1, "word": "DARKNESS!", "pic": "Darkness" },
+    { "start": 45.17, "bars": 1, "word": "BIRTHDAY!", "pic": null },
+    { "start": 46.80, "bars": 1, "word": "MURDER!", "pic": "Murder" },
+    { "start": 48.43, "bars": 1, "word": "BIRTHDAY!", "pic": null },
+    { "start": 50.06, "bars": 1, "word": "PEASANTS!", "pic": "Peasants" },
+    { "start": 51.69, "bars": 1, "word": "BIRTHDAY!", "pic": null },
+    { "start": 53.32, "bars": 2, "word": "BIRTHDAY!!!!!", "pic": null },
+    { "start": 56.58, "bars": 2, "word": "BIRTHDAY!!!!!", "pic": null },
+    { "start": 59.84, "bars": 2, "word": "CABBAGES!", "pic": "cabbages" },
+    { "start": 63.10, "bars": 2, "word": "BIRTHDAY!", "pic": null }
+  ],
+  "cards": {
+    "Darkness": { "h": 300 },
+    "DarknessSky": { "h": 320 },
+    "Crying": { "h": 250 },
+    "Murder": { "h": 280 },
+    "Peasants": { "h": 270 },
+    "cabbages": { "h": 280 }
+  }
+}
+</script>
+
+<script>
+const F = JSON.parse(document.getElementById("film-data").textContent);
+window.FILM = F;
+const $ = (id) => document.getElementById(id);
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+// Deterministic jitter so the same frame always renders the same.
+const rnd = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
+const rgb = (c) => `rgb(${c.join(",")})`;
+const B0 = F.firstBeat, PER = F.beat;
+
+// Chorus words with their end times (a word lasts until the next one starts).
+const words = F.chorus.map((w, n) => ({ ...w, end: n + 1 < F.chorus.length ? F.chorus[n + 1].start : F.chorusEnd }));
+// Verse and horror lines share one list; only verse lines are on the book.
+const lines = [...F.verse.map((v) => ({ ...v, book: true })), ...F.horror.map((v) => ({ ...v, book: false }))];
+
+// When each picture is up, and where. A picture is shown only with its own
+// line (on the book's left page) or its own word (against Bevin's frame, on
+// alternating sides).
+const WIN = Object.fromEntries(Object.keys(F.cards).map((k) => [k, []]));
+for (const v of F.verse) if (v.pic) WIN[v.pic].push({ a: v.start - 0.1, b: v.end + 0.3, side: "book" });
+let n = 0;
+for (const w of words) if (w.pic) WIN[w.pic].push({ a: w.start, b: w.end - 0.1, side: n++ % 2 ? "R" : "L" });
+
+const el = {};
+for (const k of Object.keys(F.cards)) {
+  const d = document.createElement("div");
+  d.className = "card";
+  d.dataset.card = k;
+  d.innerHTML = `<img src="art/${k}.png" alt="">`;
+  $("cards").appendChild(d);
+  el[k] = d;
+}
+
+window.setT = (t) => {
+  // ---- the beat: a red flash and a few pixels of shake, decaying in ~0.1 s ----
+  let pulse = 0, seed = 0;
+  if (t >= B0 && t < F.chorusEnd) {
+    const i = Math.floor((t - B0) / PER), ph = (t - B0) - i * PER;
+    pulse = Math.exp(-ph / 0.085) * (i % 4 === 0 ? 1 : 0.55); // first beat of a bar at full strength
+    seed = i + 1;
+  }
+  F.hits.forEach((h, j) => {
+    if (t >= h && t < h + 0.5) {
+      const p = Math.exp(-(t - h) / 0.1) * (j === 3 ? 1 : 0.8);
+      if (p > pulse) { pulse = p; seed = 100 + j; }
+    }
+  });
+  $("red").style.opacity = 0.42 * pulse;
+  $("red2").style.opacity = 0.55 * pulse;
+  const fr = Math.floor(t * 30);
+  $("stage").style.transform =
+    `translate(${(rnd(seed * 7 + fr) * 13 * pulse).toFixed(1)}px,${(rnd(seed * 11 + fr + 5) * 10 * pulse).toFixed(1)}px) ` +
+    `rotate(${(rnd(seed * 3 + fr) * 0.5 * pulse).toFixed(2)}deg) scale(${(1 + 0.012 * pulse).toFixed(4)})`;
+
+  const chorus = t >= B0;
+  const wi = chorus ? words.filter((w) => w.start <= t).length - 1 : -1;
+  const horror = t >= F.bevinAppears && t < B0;
+  const book = t < F.book.end;
+
+  // ---- text: one line or one shouted word at a time ----
+  let active = null, text = "", style = "";
+  for (const v of lines) {
+    if (t >= v.start - 0.1 && t < v.end + 0.5) {
+      const o = cl((t - v.start + 0.1) / 0.5) * cl((v.end + 0.5 - t) / 0.5);
+      text = v.text;
+      if (v.book) {
+        // Dark ink on the light page; once the page is mostly dark, cream.
+        // A hard switch plus a contrasting halo: never a blend through grey.
+        const cream = t >= F.inkSwitchAt;
+        const halo = cream ? "0,0,0" : F.ink.cream.join(",");
+        const shadow = t >= F.fadeToBlack[0] ? `0 0 10px rgba(${halo},.85),0 2px 0 rgba(${halo},.55)` : "none";
+        style = `opacity:${o.toFixed(3)};font-size:64px;line-height:1.25;left:876px;right:auto;width:514px;top:94px;height:692px;` +
+          `color:${rgb(cream ? F.ink.cream : F.ink.dark)};text-shadow:${shadow}`;
+      } else {
+        style = `opacity:${o.toFixed(3)};font-size:${v.size}px`;
+        // "You" / "YOU" sit below the nameplate, not over it.
+        if (v.below) style += `;top:${v.y}px;height:${Math.round(v.size * 1.15)}px;align-items:flex-start`;
+      }
+      if (t < v.end) active = v.pic || null;
+    }
+  }
+  if (wi >= 0 && t < F.chorusEnd) {
+    const w = words[wi], ph = t - w.start, s = 1 + 0.35 * Math.exp(-ph / 0.06);
+    text = w.word;
+    active = w.pic;
+    const size = w.word === "BIRTHDAY!" ? 150 : w.word.length > 10 ? 128 : 166;
+    style = `font-size:${size}px;letter-spacing:3px;color:#f6e7b8;transform:scale(${s.toFixed(3)}) rotate(${wi % 2 ? 2.5 : -2.5}deg);` +
+      "text-shadow:0 0 50px rgba(230,40,20,.95),0 7px 0 #000,0 0 6px #000";
+  }
+  $("lyr").textContent = text;
+  $("lyr").style.cssText = style;
+
+  // ---- pictures: pop in with a quick overshoot, gone when the line or word ends ----
+  for (const k of Object.keys(F.cards)) {
+    let vis = 0, age = 0, side = "book";
+    for (const w of WIN[k]) {
+      if (t >= w.a && t < w.b + 0.18) { age = t - w.a; vis = t < w.b ? 1 : 1 - (t - w.b) / 0.18; side = w.side; }
+    }
+    const pin = cl(age / 0.14);
+    const over = 1 + 0.28 * Math.exp(-age / 0.07) * (pin >= 1 ? 1 : pin);
+    const h = F.cards[k].h;
+    const at = side === "book" ? { x: 467, y: 440, rot: -1.5, base: Math.min(540 / h, 2.1) }
+      : side === "L" ? { x: 450, y: 345, rot: -4, base: 1.55 } : { x: 1170, y: 345, rot: 4, base: 1.55 };
+    el[k].style.cssText =
+      `height:${h}px;left:${at.x}px;top:${at.y}px;opacity:${(vis * pin).toFixed(3)};filter:brightness(1.08) saturate(1.15);` +
+      `transform:translate(-50%,-50%) rotate(${at.rot}deg) scale(${((0.55 + 0.45 * pin) * at.base * over * (1 + 0.04 * pulse)).toFixed(3)})`;
+  }
+
+  // ---- the book, the fade to black, Bevin's frame ----
+  $("book").style.opacity = book ? cl((t - F.book.in[0]) / (F.book.in[1] - F.book.in[0])) : 0;
+  $("dark").style.opacity = t < F.fadeToBlack[0] ? 0 : t < B0 ? cl((t - F.fadeToBlack[0]) / (F.fadeToBlack[1] - F.fadeToBlack[0])) : 0;
+
+  let bs = 1, bf = 0, lift = 0;
+  if (horror) {
+    bs = 0.98 + (t >= F.hits[1] ? 0.08 : 0) + (t >= F.hits[2] ? 0.1 : 0);
+    for (const [at, px] of F.horrorLift) if (t >= at) lift = px;
+  }
+  for (const h of F.hits.slice(0, 3)) if (t >= h && t < h + 0.6) bf = Math.max(bf, 0.7 * Math.exp(-(t - h) / 0.12));
+  if (wi >= 0 && active == null) bs = 1.05 + 0.05 * pulse; // no picture: the frame pulses with the beat
+  else if (chorus) bs = 1 + 0.03 * pulse;
+  const bevin = $("bevin");
+  bevin.style.top = `${F.bevinY - lift}px`;
+  bevin.style.transform = `translate(-50%,-50%) scale(${bs.toFixed(3)})`;
+  bevin.style.zIndex = horror ? 9 : 4;
+  bevin.style.opacity = t >= F.bevinAppears ? 1 : 0; // never visible before the first hit
+  $("bflash").style.opacity = bf;
+
+  $("black").style.opacity = t < F.fadeIn[1] ? 1 - cl((t - F.fadeIn[0]) / (F.fadeIn[1] - F.fadeIn[0])) : cl((t - F.fadeOut[0]) / (F.fadeOut[1] - F.fadeOut[0]));
+};
+
+// Ready once every image has decoded (the renderer waits for this).
+const preload = Array.from(document.images, (i) => i.decode());
+const sky = new Image();
+sky.src = "art/skyDarkness.png";
+preload.push(sky.decode());
+Promise.all(preload).then(() => { window.FILM_READY = true; }).catch((e) => { window.FILM_ERROR = String(e); });
+
+window.setT(+(new URLSearchParams(location.search).get("t") || 14));
+</script>
+</body>
+</html>

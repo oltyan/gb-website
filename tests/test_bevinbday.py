@@ -1,0 +1,279 @@
+import re
+
+import pytest
+
+from app import bevinbday
+
+BASE = "https://cdn.example.test/bevinbday/"
+
+
+def test_roster_is_the_seven_members_with_chris_in_the_middle():
+    names = [m["name"] for m in bevinbday.MEMBERS]
+    assert names == ["Jeslyn", "Mark", "Keith", "Chris", "Melissa", "Amanda", "Curtis"]
+    assert names[len(names) // 2] == "Chris"
+    assert "Bevin" not in names
+
+
+def test_real_roster_loads():
+    members = bevinbday.load_members(BASE)
+    assert len(members) == 7
+    assert members[0].photo_url == BASE + "members/Jeslyn.jpg"
+    with_greeting = {m.name: m.greeting_url for m in members if m.greeting_url}
+    assert with_greeting == {
+        "Jeslyn": BASE + "members/JeslynNote.mp3",
+        "Amanda": BASE + "members/AmandaNote.mp3",
+        "Curtis": BASE + "members/CurtisNote.mp3",
+    }
+
+
+def test_only_chris_replays_the_film():
+    members = bevinbday.load_members(BASE)
+    assert [m.name for m in members if m.replays_film] == ["Chris"]
+    chris = members[3]
+    assert chris.greeting_url is None
+
+
+def test_load_members_reads_the_replay_action():
+    (m,) = bevinbday.load_members(BASE, [{"name": "A", "photo": "A.jpg", "action": "replay"}])
+    assert m.replays_film is True
+    (n,) = bevinbday.load_members(BASE, [{"name": "A", "photo": "A.jpg"}])
+    assert n.replays_film is False
+
+
+def test_load_members_builds_urls_under_members():
+    raw = [{"name": "Jeslyn", "photo": "Jeslyn.jpg", "greeting": "JeslynNote.mp3"}]
+    (m,) = bevinbday.load_members(BASE, raw)
+    assert m.name == "Jeslyn"
+    assert m.photo_url == BASE + "members/Jeslyn.jpg"
+    assert m.greeting_url == BASE + "members/JeslynNote.mp3"
+
+
+def test_load_members_allows_a_missing_greeting():
+    (m,) = bevinbday.load_members(BASE, [{"name": "Mark", "photo": "Mark.jpg", "greeting": None}])
+    assert m.greeting_url is None
+    (m2,) = bevinbday.load_members(BASE, [{"name": "Mark", "photo": "Mark.jpg"}])
+    assert m2.greeting_url is None
+
+
+def test_load_members_adds_the_trailing_slash():
+    (m,) = bevinbday.load_members(BASE.rstrip("/"), [{"name": "A", "photo": "A.jpg"}])
+    assert m.photo_url == BASE + "members/A.jpg"
+
+
+def test_load_members_percent_encodes_file_names():
+    (m,) = bevinbday.load_members(BASE, [{"name": "Mary Ann", "photo": "Mary Ann.jpg"}])
+    assert m.photo_url == BASE + "members/Mary%20Ann.jpg"
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"photo": "A.jpg"},
+        {"name": "", "photo": "A.jpg"},
+        {"name": "A"},
+        {"name": "A", "photo": ""},
+        {"name": "A", "photo": "../A.jpg"},
+        {"name": "A", "photo": "x/A.jpg"},
+        {"name": "A", "photo": "x\\A.jpg"},
+        {"name": "A", "photo": "A.jpg", "greeting": "../A.mp3"},
+        {"name": "A", "photo": "A.jpg", "greeting": "https://evil.test/a.mp3"},
+        {"name": "A", "photo": "A.jpg", "greeting": ""},
+        {"name": "A", "photo": "A.jpg", "action": "explode"},
+        {"name": "A", "photo": "A.jpg", "action": "replay", "greeting": "ANote.mp3"},
+    ],
+)
+def test_load_members_rejects_bad_entries(entry):
+    with pytest.raises(ValueError):
+        bevinbday.load_members(BASE, [entry])
+
+
+def test_asset_url():
+    assert bevinbday.asset_url(BASE, "film.mp4") == BASE + "film.mp4"
+    assert bevinbday.asset_url(BASE.rstrip("/"), "film.mp4") == BASE + "film.mp4"
+
+
+def test_config_defaults_to_off(app):
+    assert app.config["BEVINBDAY_ASSETS_URL"] == ""
+
+
+def test_greetings_at_launch_are_jeslyn_amanda_and_curtis():
+    greetings = {m["name"]: m.get("greeting") for m in bevinbday.MEMBERS}
+    assert greetings == {
+        "Jeslyn": "JeslynNote.mp3",
+        "Mark": None,
+        "Keith": None,
+        "Chris": None,
+        "Melissa": None,
+        "Amanda": "AmandaNote.mp3",
+        "Curtis": "CurtisNote.mp3",
+    }
+
+
+HINT = "Click a face to hear their greeting · Click Chris to play the music video again"
+
+
+def _tiles(body):
+    """Each member tile as (opening tag, full button markup)."""
+    full = re.findall(r"<button[^>]*bday-member[^>]*>.*?</button>", body, re.S)
+    return [(re.match(r"<button[^>]*>", t).group(0), t) for t in full]
+
+
+@pytest.fixture
+def on(app):
+    app.config["BEVINBDAY_ASSETS_URL"] = BASE
+    return app
+
+
+def test_page_is_404_when_not_configured(client):
+    assert client.get("/bevinbday").status_code == 404
+
+
+def test_page_is_404_when_configured_blank(client, app):
+    app.config["BEVINBDAY_ASSETS_URL"] = "   "
+    assert client.get("/bevinbday").status_code == 404
+
+
+def test_page_renders_the_three_parts(client, on):
+    r = client.get("/bevinbday")
+    assert r.status_code == 200
+    body = r.data.decode()
+    assert "To Bevin," in body
+    assert "From the Grog Blossoms" in body
+    assert 'id="bday-play"' in body
+    assert f'src="{BASE}film.mp4"' in body
+    assert f'data-hornpipe="{BASE}hornpipe.mp3"' in body
+    assert 'aria-label="Happy Birthday Bevin!"' in body
+    assert '<span class="bday-initial" data-bounce>H</span>' in body
+    assert '<span class="bday-title__rest" data-bounce>appy Birthday</span>' in body
+    assert ">Bevin!</span>" in body
+    assert 'data-stage="dedication"' in body
+
+
+def test_page_uses_almendra_and_not_the_old_font(client, on):
+    body = client.get("/bevinbday").data.decode()
+    assert "family=Almendra" in body
+    assert "--bday-font" in body
+    assert "Londrina" not in body
+
+
+def test_page_handles_a_base_url_without_trailing_slash(client, app):
+    app.config["BEVINBDAY_ASSETS_URL"] = BASE.rstrip("/")
+    body = client.get("/bevinbday").data.decode()
+    assert f'src="{BASE}film.mp4"' in body
+    assert f'data-hornpipe="{BASE}hornpipe.mp3"' in body
+
+
+def test_page_is_unlisted(client, on):
+    r = client.get("/bevinbday")
+    assert r.headers["X-Robots-Tag"] == "noindex, nofollow"
+    body = r.data.decode()
+    assert '<meta name="robots" content="noindex, nofollow">' in body
+    assert "Ship's Log" not in body  # the site nav: this page must not extend base.html
+    assert "bevinbday" not in client.get("/sitemap.xml").data.decode()
+    assert "bevinbday" not in client.get("/robots.txt").data.decode()
+    assert "bevinbday" not in client.get("/").data.decode()
+
+
+def test_one_tile_per_member_in_order(client, on):
+    body = client.get("/bevinbday").data.decode()
+    names = re.findall(r'<span class="bday-member__name">([^<]+)</span>', body)
+    assert names == ["Jeslyn", "Mark", "Keith", "Chris", "Melissa", "Amanda", "Curtis"]
+    assert f'src="{BASE}members/Chris.jpg"' in body
+    assert "Bevin.jpg" not in body
+
+
+def test_chris_is_the_middle_tile_and_replays_the_film(client, on):
+    body = client.get("/bevinbday").data.decode()
+    tiles = _tiles(body)
+    opening, full = tiles[3]
+    assert 'data-action="replay"' in opening
+    assert "bday-member--replay" in opening
+    assert "disabled" not in opening
+    assert "data-greeting" not in opening
+    assert "bday-badge--replay" in full
+    assert "bday-badge--play" not in full
+    assert sum('data-action="replay"' in o for o, _ in tiles) == 1
+
+
+def test_launch_roster_shows_three_play_badges_and_one_replay_badge(client, on):
+    tiles = _tiles(client.get("/bevinbday").data.decode())
+    by_name = {re.search(r"bday-member__name\">([^<]+)<", f).group(1): (o, f) for o, f in tiles}
+    badged = sorted(n for n, (_, f) in by_name.items() if "bday-badge--play" in f)
+    assert badged == ["Amanda", "Curtis", "Jeslyn"]
+    for name in badged:
+        assert f'data-greeting="{BASE}members/{name}Note.mp3"' in by_name[name][0]
+    for name in ("Mark", "Keith", "Melissa"):
+        opening, full = by_name[name]
+        assert "disabled" in opening
+        assert "bday-badge" not in full
+
+
+def test_member_without_greeting_is_disabled_and_has_no_badge(client, on, monkeypatch):
+    monkeypatch.setattr(
+        bevinbday,
+        "MEMBERS",
+        [
+            {"name": "Jeslyn", "photo": "Jeslyn.jpg", "greeting": "JeslynNote.mp3"},
+            {"name": "Mark", "photo": "Mark.jpg", "greeting": None},
+        ],
+    )
+    tiles = _tiles(client.get("/bevinbday").data.decode())
+    assert len(tiles) == 2
+    assert f'data-greeting="{BASE}members/JeslynNote.mp3"' in tiles[0][0]
+    assert "disabled" not in tiles[0][0]
+    assert "bday-badge--play" in tiles[0][1]
+    assert "data-greeting" not in tiles[1][0]
+    assert "disabled" in tiles[1][0]
+    assert "bday-badge" not in tiles[1][1]
+
+
+def test_instruction_line_and_controls(client, on):
+    body = client.get("/bevinbday").data.decode()
+    assert f'<p id="bday-hint" class="bday-hint">{HINT}</p>' in body
+    assert 'id="bday-mute"' in body
+    assert ">Mute music<" in body
+    assert "Watch again" not in body
+    assert 'id="bday-again"' not in body
+
+
+def test_party_has_the_manuscript_furniture(client, on):
+    body = client.get("/bevinbday").data.decode()
+    assert body.count('class="bday-boss') == 4
+    assert body.count("bday-vine ") >= 2
+    assert 'id="bday-sky"' in body
+
+
+def test_empty_roster_renders_without_tiles(client, on, monkeypatch):
+    monkeypatch.setattr(bevinbday, "MEMBERS", [])
+    r = client.get("/bevinbday")
+    assert r.status_code == 200
+    assert "bday-member__name" not in r.data.decode()
+
+
+def test_member_name_is_html_escaped(client, on, monkeypatch):
+    entry = {"name": 'O\'Malley "<b>"', "photo": "O'Malley.jpg", "greeting": None}
+    monkeypatch.setattr(bevinbday, "MEMBERS", [entry])
+    body = client.get("/bevinbday").data.decode()
+    assert "<b>" not in body
+    assert "O%27Malley.jpg" in body
+
+
+@pytest.mark.parametrize(
+    "name", ["main.js", "bounce.js", "balloons.js", "fireworks.js", "audio.js", "bevinbday.css"]
+)
+def test_static_files_are_served(client, name):
+    r = client.get(f"/static/bevinbday/{name}")
+    assert r.status_code == 200
+    expected = "text/css" if name.endswith(".css") else "javascript"
+    assert expected in r.headers["Content-Type"]
+
+
+def test_main_imports_only_its_sibling_modules(client):
+    src = client.get("/static/bevinbday/main.js").data.decode()
+    imports = re.findall(r'from\s+"([^"]+)"', src)
+    assert sorted(imports) == ["./audio.js", "./balloons.js", "./bounce.js", "./fireworks.js"]
+
+
+def test_main_has_no_watch_again_control(client):
+    src = client.get("/static/bevinbday/main.js").data.decode()
+    assert "bday-again" not in src

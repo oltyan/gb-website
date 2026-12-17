@@ -1,4 +1,4 @@
-.PHONY: dev test build sync-design migrate fresh-db format lint
+.PHONY: dev test test-js build sync-design migrate fresh-db format lint
 
 sync-design:
 	python scripts/sync-design.py
@@ -8,6 +8,9 @@ dev: sync-design
 
 test:
 	pytest -v
+
+test-js:
+	node --test tests/js/*.test.mjs
 
 migrate:
 	flask --app app db upgrade

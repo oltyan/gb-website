@@ -1,0 +1,252 @@
+/* /bevinbday: standalone page. --bday-font is declared in the template. */
+:root {
+  --parch: #e9dcbe;
+  --ink: #2a1c10;
+  --blue: #1d3a78;
+  --red: #8f2a1a;
+  --gold: #c8a02a;
+  --gold2: #f0d77a;
+  --green: #2f6b3a;
+  --bday-bg: #0b0806;
+  --bday-cream: #e9d9a8;
+  --bday-dim: #a79f8d;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bday-bg);
+  color: var(--bday-cream);
+  font-family: var(--bday-font);
+  font-weight: 700;
+  -webkit-font-smoothing: antialiased;
+}
+
+#bday { position: relative; min-height: 100vh; min-height: 100dvh; }
+
+/* One section visible at a time, chosen by data-stage. */
+.bday-section {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 600ms ease, visibility 0s linear 600ms;
+}
+#bday[data-stage="dedication"] #bday-dedication,
+#bday[data-stage="film"] #bday-film,
+#bday[data-stage="party"] #bday-party {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: opacity 600ms ease, visibility 0s;
+}
+
+/* ---------- Dedication: dark, thin gold border ---------- */
+#bday-dedication { background: radial-gradient(ellipse at 50% 45%, #231a12 0, var(--bday-bg) 70%); }
+.bday-ded-frame {
+  position: absolute; inset: clamp(10px, 2.2vmin, 26px);
+  border: 2px solid var(--gold);
+  box-shadow: inset 0 0 0 6px #0f0b08, inset 0 0 0 7px #6f560f;
+  pointer-events: none;
+}
+.bday-dedication__text {
+  margin: 0 1.5rem clamp(1.5rem, 5vh, 3rem); text-align: center; line-height: 1.12;
+  font-size: clamp(2.2rem, 7vw, 6.5rem); color: #e9d9a8; text-wrap: balance;
+  text-shadow: 0 0 28px rgba(200, 160, 42, 0.35);
+}
+.bday-dedication__text small { display: block; font-size: 0.82em; color: var(--gold); }
+.bday-play {
+  width: clamp(5.5rem, 10vw, 9.5rem); aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+  border: 5px solid var(--gold);
+  background: radial-gradient(circle at 35% 30%, #a8301c, #6a1a0e);
+  box-shadow: 0 0 0 4px #0f0b08, 0 0 0 7px #6f560f, 0 0 40px rgba(200, 160, 42, 0.35);
+  transition: transform 150ms ease;
+}
+.bday-play:hover { transform: scale(1.06); }
+.bday-play svg { margin-left: 8%; width: 42%; height: 42%; }
+.bday-error {
+  margin: 1.5rem 1.5rem 0; text-align: center; color: var(--bday-dim);
+  font-family: system-ui, sans-serif; font-weight: 400; font-size: 1rem;
+}
+
+/* ---------- Film ---------- */
+#bday-film { background: #000; }
+#bday-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+/* ---------- Party: an illuminated manuscript page ---------- */
+#bday-party {
+  justify-content: flex-start; align-items: stretch; overflow: hidden auto;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 248, 225, 0.75), rgba(255, 248, 225, 0) 60%),
+    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(90, 60, 20, 0.38) 100%),
+    repeating-linear-gradient(7deg, rgba(120, 90, 40, 0.035) 0 3px, rgba(0, 0, 0, 0) 3px 9px),
+    var(--parch);
+}
+.bday-page {
+  position: relative; flex: 1 0 auto; width: 100%; min-height: 100%;
+  display: flex; flex-direction: column; align-items: center;
+  padding: clamp(2.5rem, 7vh, 5rem) clamp(2.5rem, 12vw, 11rem) clamp(5rem, 13vh, 7.5rem);
+  overflow: hidden; /* the corner bosses overhang the frame by a couple of px */
+  /* The frame's inner edge: inset + border + 9px of rules. */
+  --frame-in: calc(clamp(10px, 2.2vmin, 26px) + clamp(8px, 1.3vmin, 16px) + 9px);
+}
+
+/* Ruled border: blue band, gold rules, red hairline; gold bosses in the corners. */
+.bday-frame {
+  position: absolute; inset: clamp(10px, 2.2vmin, 26px); z-index: 1; pointer-events: none;
+  border: clamp(8px, 1.3vmin, 16px) solid var(--blue);
+  outline: 3px solid var(--gold); outline-offset: -12px;
+  box-shadow: 0 0 0 3px var(--gold), inset 0 0 0 7px var(--parch), inset 0 0 0 9px var(--red);
+}
+.bday-boss {
+  position: absolute; width: clamp(34px, 4.4vmin, 64px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--gold2), var(--gold) 55%, #8a6a12);
+  border: 3px solid var(--red); box-shadow: 0 0 0 2px var(--gold);
+}
+.bday-boss::after {
+  content: ""; position: absolute; inset: 24%; border-radius: 50%;
+  background: var(--blue); border: 2px solid var(--gold2);
+}
+.bday-boss--tl { left: -22px; top: -22px; }
+.bday-boss--tr { right: -22px; top: -22px; }
+.bday-boss--bl { left: -22px; bottom: -22px; }
+.bday-boss--br { right: -22px; bottom: -22px; }
+
+/* Vines down each side. */
+.bday-vine {
+  position: absolute; top: clamp(2rem, 6vh, 4rem); bottom: clamp(2rem, 6vh, 4rem);
+  width: clamp(2.5rem, 7vw, 6.5rem); z-index: 0; pointer-events: none;
+}
+.bday-vine--left { left: clamp(1.8rem, 4.5vw, 4.5rem); }
+.bday-vine--right { right: clamp(1.8rem, 4.5vw, 4.5rem); transform: scaleX(-1); }
+
+/* Balloons and fireworks: behind everything, never in the way of a click. */
+#bday-sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+/* Title: dark ink, gold H on a blue square, red "Bevin!". */
+.bday-title {
+  position: relative; z-index: 2; margin: 0 0 clamp(1.5rem, 5vh, 3.5rem);
+  text-align: center; line-height: 1; font-weight: 700; color: var(--ink);
+}
+.bday-title__line { display: block; font-size: clamp(2rem, 7.4vw, 6.6rem); white-space: nowrap; }
+.bday-title__line--1 { display: flex; justify-content: center; align-items: center; gap: 0.07em; }
+.bday-initial {
+  display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; margin-right: 0.05em;
+  background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 40%), var(--blue);
+  border: 0.05em solid var(--gold);
+  box-shadow: 0 0 0 0.02em var(--red), inset 0 0 0 0.02em var(--gold2);
+  color: var(--gold2); text-shadow: 0 0.03em 0 #6f560f;
+}
+.bday-title__line--2 { color: var(--red); margin-top: -0.02em; }
+.bday-letter { display: inline-block; will-change: transform; }
+
+/* Medallions. */
+.bday-members {
+  position: relative; z-index: 2; margin-top: auto;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end;
+  gap: clamp(0.9rem, 2.2vw, 2.1rem); max-width: 80rem;
+}
+.bday-member {
+  --medal: clamp(4.6rem, 10vw, 9.4rem);
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
+  padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink);
+  font-family: var(--bday-font); font-weight: 700; font-size: clamp(1rem, 1.9vw, 1.7rem);
+  font-variant-caps: small-caps; letter-spacing: 0.04em;
+}
+.bday-member--replay { --medal: clamp(6rem, 13vw, 12.2rem); }
+.bday-member__medal {
+  position: relative; display: block; width: var(--medal); height: var(--medal);
+  padding: 6px; border-radius: 50%;
+  background: conic-gradient(from 20deg, var(--gold2), var(--gold), #8a6a12, var(--gold2), var(--gold), #8a6a12, var(--gold2));
+  box-shadow: 0 0 0 3px var(--blue), 0 0 0 6px var(--parch), 0 0 0 8px var(--red), 0 8px 14px rgba(60, 35, 10, 0.45);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.bday-member--replay .bday-member__medal {
+  box-shadow: 0 0 0 4px var(--red), 0 0 0 8px var(--parch), 0 0 0 11px var(--blue), 0 10px 18px rgba(60, 35, 10, 0.5);
+}
+.bday-member__photo {
+  display: block; width: 100%; height: 100%; border-radius: 50%;
+  object-fit: cover; object-position: 50% 20%; border: 2px solid var(--ink);
+  filter: sepia(0.38) saturate(1.15) contrast(1.06); /* warm tint: painted miniature */
+}
+.bday-member:hover:not(:disabled) .bday-member__medal { transform: scale(1.05); }
+
+/* Badges: red with a gold rim; play triangle, or circular arrow for Chris. */
+.bday-badge {
+  position: absolute; right: -4%; bottom: 4%; width: max(28%, 1.7rem); aspect-ratio: 1;
+  border-radius: 50%; display: grid; place-items: center;
+  background: var(--red); border: 3px solid var(--gold2); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+.bday-badge svg { width: 52%; height: 52%; fill: var(--gold2); margin-left: 8%; }
+.bday-badge--replay svg {
+  width: 64%; height: 64%; margin: 0; fill: none; stroke: var(--gold2);
+  stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Speaking member glows gold. */
+.bday-member.is-speaking .bday-member__medal {
+  box-shadow: 0 0 0 4px var(--gold2), 0 0 0 9px var(--red), 0 0 34px 10px rgba(240, 200, 80, 0.85),
+    0 8px 14px rgba(60, 35, 10, 0.45);
+}
+/* No greeting yet, or one that failed to load: faded, no pointer. */
+.bday-member:disabled { cursor: default; color: #7c6a4e; }
+.bday-member:disabled .bday-member__medal { filter: grayscale(0.2); }
+/* An opaque parchment wash, not transparency: balloons must not show through the photo. */
+.bday-member:disabled .bday-member__medal::after {
+  content: ""; position: absolute; inset: -8px; border-radius: 50%;
+  background: rgba(233, 220, 190, 0.5); pointer-events: none;
+}
+
+/* Instruction line (bottom left) and the one control (bottom right). */
+.bday-hint {
+  position: absolute; z-index: 2; left: clamp(3.2rem, 8vw, 7rem); bottom: calc(var(--frame-in) + 0.6rem);
+  max-width: 62%; margin: 0; font-style: italic; font-weight: 700;
+  font-size: clamp(0.85rem, 1.45vw, 1.3rem); color: #6a573b;
+}
+.bday-controls {
+  position: absolute; z-index: 2; right: clamp(3.2rem, 8vw, 7rem); bottom: calc(var(--frame-in) + 0.6rem);
+}
+.bday-link {
+  padding: 0.25rem 0; border: 0; background: none; cursor: pointer;
+  color: var(--bday-dim); font-family: var(--bday-font); font-style: italic; font-weight: 700;
+  font-size: clamp(0.9rem, 1.45vw, 1.3rem); text-decoration: underline; text-underline-offset: 3px;
+}
+.bday-link:hover { color: var(--bday-cream); }
+#bday-mute { color: #6a573b; }
+#bday-mute:hover { color: var(--ink); }
+
+/* Keyboard focus is always visible. */
+.bday-play:focus-visible, .bday-link:focus-visible, .bday-member:focus-visible {
+  outline: 3px solid var(--blue); outline-offset: 5px; border-radius: 8px;
+}
+.bday-play:focus-visible { outline-color: var(--gold2); border-radius: 50%; }
+.bday-member:focus-visible .bday-member__medal { box-shadow: 0 0 0 4px var(--gold2), 0 0 0 8px var(--blue); }
+
+/* Members: one row with Chris centred from 64rem; below that 3 / Chris / 3. */
+@media (min-width: 64rem) {
+  .bday-members { flex-wrap: nowrap; width: 100%; gap: clamp(0.8rem, 1.6vw, 2.1rem); }
+  .bday-member { flex: 1 1 0; min-width: 0; max-width: 9.4rem; }
+  .bday-member--replay { flex-grow: 1.3; max-width: 12.2rem; }
+  .bday-member__medal { width: 100%; height: auto; }
+  .bday-member__photo { height: auto; aspect-ratio: 1; }
+}
+@media (max-width: 63.99rem) {
+  .bday-members {
+    display: grid; grid-template-columns: repeat(3, auto);
+    justify-content: center; justify-items: center; align-items: end;
+  }
+  .bday-member { --medal: clamp(4.6rem, 15vw, 8rem); }
+  .bday-member--replay { --medal: clamp(6rem, 19vw, 10.4rem); grid-column: 1 / -1; }
+}
+
+@media (max-width: 40rem) {
+  .bday-page { padding-left: 2.6rem; padding-right: 2.6rem; padding-bottom: 8rem; }
+  .bday-hint { left: 2.6rem; right: 2.6rem; max-width: none; bottom: calc(var(--frame-in) + 2.6rem); }
+  .bday-controls { right: 2.6rem; bottom: calc(var(--frame-in) + 0.5rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bday-section, .bday-play, .bday-member__medal { transition: none; }
+  #bday[data-stage] #bday-dedication, #bday[data-stage] #bday-film, #bday[data-stage] #bday-party {
+    transition: none;
+  }
+  #bday-sky { display: none; }
+}

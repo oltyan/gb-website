@@ -14,6 +14,7 @@ class Config:
     CDN_BASE_URL: str
     SPOREKLES_API_BASE: str
     SPOREKLES_TENANT: str
+    BEVINBDAY_ASSETS_URL: str
     SMTP_HOST: str
     SMTP_PORT: int
     SMTP_USER: str
@@ -49,6 +50,7 @@ def load_config(name: str = "production") -> Config:
         CDN_BASE_URL=_env("CDN_BASE_URL", "https://design-assets.grogblossoms.com/"),
         SPOREKLES_API_BASE=_env("SPOREKLES_API_BASE", "http://mm-sporekles-api:3000"),
         SPOREKLES_TENANT=_env("SPOREKLES_TENANT", "gb"),
+        BEVINBDAY_ASSETS_URL=_env("BEVINBDAY_ASSETS_URL", ""),
         SMTP_HOST=_env("SMTP_HOST"),
         SMTP_PORT=int(_env("SMTP_PORT", "587")),
         SMTP_USER=_env("SMTP_USER"),
