@@ -1,7 +1,7 @@
 // A speech bubble that pops up now and then. No DOM: main.js supplies
 // show/hide and the timers.
 
-export const BUBBLE_GAP = [20, 60]; // seconds of quiet before each appearance
+export const BUBBLE_GAP = [10, 20]; // seconds of quiet before each appearance
 export const BUBBLE_STAY = 5; // seconds on screen unless clicked away
 
 export function nextGap(rand = Math.random) {
