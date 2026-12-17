@@ -2,7 +2,9 @@
 import { createAudio } from "./audio.js";
 import { createBalloons, drawBalloons } from "./balloons.js";
 import { createBounce } from "./bounce.js";
+import { createBubbleCycle } from "./bubble.js";
 import { createFireworks, drawFireworks } from "./fireworks.js";
+import { playSprite } from "./sprite.js";
 
 const root = document.getElementById("bday");
 const video = document.getElementById("bday-video");
@@ -60,12 +62,19 @@ function startParty() {
   else if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen();
   show("party");
   a.startMusic(hornpipeUrl).catch(() => {}); // no music is not an error state
+  for (const tile of tiles) {
+    if (!tile.dataset.anim || reduceMotion) continue;
+    new Image().src = tile.dataset.anim; // strip and voice ready before the click
+    a.preload(tile.dataset.greeting);
+  }
+  for (const b of bubbles) b.start();
   startScene();
 }
 // Chris's medallion: stop everything and play the film again from the start.
 function replayFilm() {
   const a = ensureAudio();
   stopScene();
+  for (const b of bubbles) b.stop();
   clearSpeaking();
   a.stopSpeaking();
   a.stopMusic();
@@ -81,9 +90,50 @@ muteBtn.addEventListener("click", () => {
 
 // ---- band members: the photo or its badge (both inside the button) plays ----
 let speaking = null;
+let stopSprite = null; // stops the sprite strip now playing in a medallion
 function clearSpeaking() {
+  if (stopSprite) stopSprite();
+  stopSprite = null;
   if (speaking) speaking.classList.remove("is-speaking");
   speaking = null;
+}
+function speak(tile, url) {
+  ensureAudio().speak(url).then(
+    (result) => { if (result === "ended" && speaking === tile) clearSpeaking(); },
+    () => {
+      // File missing or undecodable: this medallion goes quiet for the visit.
+      if (speaking === tile) clearSpeaking();
+      tile.disabled = true;
+      tile.classList.add("is-silent");
+    },
+  );
+}
+// A medallion with a sprite strip plays it over the portrait; the voice starts
+// part-way through. The strip is square frames side by side.
+function swing(tile, url) {
+  const strip = tile.querySelector(".bday-member__anim");
+  const delays = tile.dataset.animDelays.split(",").map(Number);
+  const last = Math.max(1, delays.length - 1);
+  strip.style.backgroundImage = `url("${tile.dataset.anim}")`;
+  strip.style.backgroundSize = `${delays.length * 100}% 100%`;
+  ensureAudio().stopSpeaking(); // the new voice is a moment away: silence the old one now
+  const stop = playSprite({
+    delays,
+    voiceFrame: Number(tile.dataset.animVoice),
+    show: (f) => {
+      strip.style.backgroundPosition = `${(f / last) * 100}% 0`;
+      strip.hidden = false;
+    },
+    hide: () => {
+      strip.hidden = true;
+      if (stopSprite === stop) stopSprite = null;
+    },
+    onVoice: () => speak(tile, url),
+    now: () => performance.now(),
+    raf: (fn) => requestAnimationFrame(fn),
+    caf: (id) => cancelAnimationFrame(id),
+  });
+  stopSprite = stop;
 }
 for (const tile of tiles) {
   tile.addEventListener("click", () => {
@@ -93,16 +143,38 @@ for (const tile of tiles) {
     clearSpeaking();
     speaking = tile;
     tile.classList.add("is-speaking");
-    ensureAudio().speak(url).then(
-      (result) => { if (result === "ended" && speaking === tile) clearSpeaking(); },
-      () => {
-        // File missing or undecodable: this medallion goes quiet for the visit.
-        if (speaking === tile) clearSpeaking();
-        tile.disabled = true;
-        tile.classList.add("is-silent");
-      },
-    );
+    if (tile.dataset.anim && !reduceMotion) swing(tile, url);
+    else speak(tile, url);
   });
+}
+
+// ---- speech bubbles: pop up beside a portrait now and then; a click closes ----
+const bubbles = [];
+for (const tile of tiles) {
+  if (!tile.dataset.bubble) continue;
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "bday-bubble";
+  el.textContent = tile.dataset.bubble;
+  el.setAttribute("aria-label", `${tile.dataset.bubble} (close)`);
+  el.hidden = true;
+  canvas.parentElement.appendChild(el);
+  // Sit above the medallion, tail pointing down at it.
+  const place = () => {
+    const page = canvas.parentElement.getBoundingClientRect();
+    const medal = tile.querySelector(".bday-member__medal").getBoundingClientRect();
+    el.style.left = `${medal.left + medal.width / 2 - page.left}px`;
+    el.style.top = `${medal.top - page.top}px`;
+  };
+  const cycle = createBubbleCycle({
+    show: () => { place(); el.hidden = false; },
+    hide: () => { el.hidden = true; },
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (id) => clearTimeout(id),
+  });
+  el.addEventListener("click", () => cycle.close());
+  window.addEventListener("resize", () => { if (!el.hidden) place(); });
+  bubbles.push(cycle);
 }
 
 // ---- scene animation: letters, balloons, fireworks ----

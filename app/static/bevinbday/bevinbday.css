@@ -171,6 +171,28 @@ body {
   filter: sepia(0.38) saturate(1.15) contrast(1.06); /* warm tint: painted miniature */
 }
 .bday-member:hover:not(:disabled) .bday-member__medal { transform: scale(1.05); }
+/* Sprite strip played over the portrait (main.js sets image, size, position). */
+.bday-member__anim {
+  position: absolute; inset: 6px; border-radius: 50%; border: 2px solid var(--ink);
+  background-repeat: no-repeat; pointer-events: none;
+}
+.bday-member__anim[hidden] { display: none; }
+
+/* Speech bubble above a portrait; main.js sets left/top to the medallion's top centre. */
+.bday-bubble {
+  position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 1.1rem));
+  width: max-content; max-width: min(15rem, 46vw); padding: 0.55rem 0.9rem;
+  border: 3px solid var(--ink); border-radius: 1.1rem; background: #fffdf4; color: var(--ink);
+  font-family: var(--bday-font); font-weight: 700; font-size: clamp(0.95rem, 1.5vw, 1.3rem);
+  line-height: 1.2; text-align: center; cursor: pointer;
+  box-shadow: 0 5px 10px rgba(60, 35, 10, 0.4);
+}
+.bday-bubble::after {
+  content: ""; position: absolute; left: 50%; top: 100%; width: 0.9rem; height: 0.9rem;
+  background: inherit; border: solid var(--ink); border-width: 0 3px 3px 0;
+  transform: translate(-50%, calc(-50% + 1px)) rotate(45deg);
+}
+.bday-bubble[hidden] { display: none; }
 
 /* Badges: red with a gold rim; play triangle, or circular arrow for Chris. */
 .bday-badge {
@@ -218,7 +240,8 @@ body {
 #bday-mute:hover { color: var(--ink); }
 
 /* Keyboard focus is always visible. */
-.bday-play:focus-visible, .bday-link:focus-visible, .bday-member:focus-visible {
+.bday-play:focus-visible, .bday-link:focus-visible, .bday-member:focus-visible,
+.bday-bubble:focus-visible {
   outline: 3px solid var(--blue); outline-offset: 5px; border-radius: 8px;
 }
 .bday-play:focus-visible { outline-color: var(--gold2); border-radius: 50%; }

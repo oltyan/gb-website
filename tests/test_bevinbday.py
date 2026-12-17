@@ -81,11 +81,70 @@ def test_load_members_percent_encodes_file_names():
         {"name": "A", "photo": "A.jpg", "greeting": ""},
         {"name": "A", "photo": "A.jpg", "action": "explode"},
         {"name": "A", "photo": "A.jpg", "action": "replay", "greeting": "ANote.mp3"},
+        {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "bubble": ""},
+        {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "bubble": 3},
+        {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "animation": "A.jpg"},
+        {
+            "name": "A",
+            "photo": "A.jpg",
+            "animation": dict(file="S.jpg", delays_ms=[100], voice_frame=0),
+        },
+        *[
+            {"name": "A", "photo": "A.jpg", "greeting": "ANote.mp3", "animation": anim}
+            for anim in (
+                dict(delays_ms=[100], voice_frame=0),
+                dict(file="../S.jpg", delays_ms=[100], voice_frame=0),
+                dict(file="S.jpg", delays_ms=[], voice_frame=0),
+                dict(file="S.jpg", delays_ms=[100, 0], voice_frame=0),
+                dict(file="S.jpg", delays_ms=[100, 1.5], voice_frame=0),
+                dict(file="S.jpg", delays_ms="100", voice_frame=0),
+                dict(file="S.jpg", delays_ms=[100, 100], voice_frame=2),
+                dict(file="S.jpg", delays_ms=[100, 100], voice_frame=-1),
+                dict(file="S.jpg", delays_ms=[100, 100], voice_frame=True),
+                dict(file="S.jpg", delays_ms=[100, 100]),
+            )
+        ],
     ],
 )
 def test_load_members_rejects_bad_entries(entry):
     with pytest.raises(ValueError):
         bevinbday.load_members(BASE, [entry])
+
+
+def test_load_members_reads_an_animation():
+    entry = {
+        "name": "A",
+        "photo": "A.jpg",
+        "greeting": "ANote.mp3",
+        "animation": {"file": "A Swing.jpg", "delays_ms": [100, 80, 120], "voice_frame": 1},
+    }
+    (m,) = bevinbday.load_members(BASE, [entry])
+    assert m.animation == bevinbday.Animation(
+        url=BASE + "members/A%20Swing.jpg", delays_ms=(100, 80, 120), voice_frame=1
+    )
+
+
+def test_load_members_reads_a_bubble():
+    entry = {"name": "A", "photo": "A.jpg", "bubble": "Hello!"}
+    (m,) = bevinbday.load_members(BASE, [entry])
+    assert m.bubble == "Hello!"
+
+
+def test_members_have_no_animation_or_bubble_unless_given():
+    (m,) = bevinbday.load_members(BASE, [{"name": "A", "photo": "A.jpg"}])
+    assert m.animation is None
+    assert m.bubble is None
+
+
+def test_only_mark_swings_and_only_jeslyn_has_a_bubble():
+    members = {m.name: m for m in bevinbday.load_members(BASE)}
+    assert [n for n, m in members.items() if m.animation] == ["Mark"]
+    assert [n for n, m in members.items() if m.bubble] == ["Jeslyn"]
+    swing = members["Mark"].animation
+    assert swing.url == BASE + "members/MarkSwing.jpg"
+    assert swing.delays_ms == (100,) * 16  # linkSwing.gif frames 8-23
+    assert swing.voice_frame == 4  # the GIF's frame 12
+    assert members["Jeslyn"].bubble == "Be sure to like and subscribe to my OnlyFlams!"
 
 
 def test_asset_url():
@@ -209,6 +268,28 @@ def test_roster_shows_four_play_badges_and_one_replay_badge(client, on):
         assert "bday-badge" not in full
 
 
+def test_marks_tile_carries_the_swing_and_no_other_does(client, on):
+    tiles = _tiles(client.get("/bevinbday").data.decode())
+    with_anim = [(o, f) for o, f in tiles if "data-anim" in o]
+    assert len(with_anim) == 1
+    opening, full = with_anim[0]
+    assert "Mark</span>" in full
+    assert f'data-anim="{BASE}members/MarkSwing.jpg"' in opening
+    assert f'data-anim-delays="{",".join(["100"] * 16)}"' in opening
+    assert 'data-anim-voice="4"' in opening
+    assert f'data-greeting="{BASE}members/MarkNote.mp3"' in opening
+    assert sum("bday-member__anim" in f for _, f in tiles) == 1
+    assert re.search(r'<span class="bday-member__anim"[^>]*\bhidden\b', full)
+
+
+def test_jeslyns_tile_carries_the_bubble_and_no_other_does(client, on):
+    tiles = _tiles(client.get("/bevinbday").data.decode())
+    with_bubble = [o for o, _ in tiles if "data-bubble" in o]
+    assert len(with_bubble) == 1
+    assert 'data-bubble="Be sure to like and subscribe to my OnlyFlams!"' in with_bubble[0]
+    assert "Jeslyn" in with_bubble[0]
+
+
 def test_member_without_greeting_is_disabled_and_has_no_badge(client, on, monkeypatch):
     monkeypatch.setattr(
         bevinbday,
@@ -260,7 +341,17 @@ def test_member_name_is_html_escaped(client, on, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "name", ["main.js", "bounce.js", "balloons.js", "fireworks.js", "audio.js", "bevinbday.css"]
+    "name",
+    [
+        "main.js",
+        "bounce.js",
+        "balloons.js",
+        "fireworks.js",
+        "audio.js",
+        "sprite.js",
+        "bubble.js",
+        "bevinbday.css",
+    ],
 )
 def test_static_files_are_served(client, name):
     r = client.get(f"/static/bevinbday/{name}")
@@ -272,7 +363,14 @@ def test_static_files_are_served(client, name):
 def test_main_imports_only_its_sibling_modules(client):
     src = client.get("/static/bevinbday/main.js").data.decode()
     imports = re.findall(r'from\s+"([^"]+)"', src)
-    assert sorted(imports) == ["./audio.js", "./balloons.js", "./bounce.js", "./fireworks.js"]
+    assert sorted(imports) == [
+        "./audio.js",
+        "./balloons.js",
+        "./bounce.js",
+        "./bubble.js",
+        "./fireworks.js",
+        "./sprite.js",
+    ]
 
 
 def test_main_has_no_watch_again_control(client):
