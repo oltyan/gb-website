@@ -130,6 +130,26 @@ and an iPhone.
 1. Film: edit `tools/bevinbday-film/film.html`, repeat steps 1–3 and 5. No site deploy is needed. Visitors may get the old film for up to five minutes (the media is cached that long).
 2. Greeting: put `<Name>Note.mp3|wav|m4a` in the source folder, repeat steps 3 and 5, and set that member's `greeting` to `"<Name>Note.mp3"` in `app/bevinbday.py` and merge.
 
+3. Medallion clip (Mark's sword swing): the clip is a strip of square frames in one JPEG, made from a GIF. It needs `ffmpeg`.
+
+   **RUN ON: MYCELIUM**
+
+   ```bash
+   cd /Users/chris/Projects/gb-website && scripts/bevinbday-sprite.sh ~/bevinbday-media/source/linkSwing.gif ~/bevinbday-media/members/MarkSwing.jpg 8 192 305 238
+   ```
+
+   The arguments are the first frame to keep (counted from 1), the square's size in pixels, and its top-left corner. The script prints `frames` and `delays_ms`: put them, the file name and the frame the voice starts on (counted from 0 within the strip) in that member's `animation` entry in `app/bevinbday.py`. Then copy the strip into the volume before merging:
+
+   **RUN ON: MYCELIUM**
+
+   ```bash
+   docker cp ~/bevinbday-media/members/MarkSwing.jpg gb-website-app:/data/bevinbday/members/MarkSwing.jpg
+   ```
+
+4. Speech bubble: set or remove that member's `bubble` text in `app/bevinbday.py` and merge. No media is involved.
+
+Put new media in the container before merging the change that uses it, and do not request a media URL before its file is in place: the CDN in front keeps a "not found" answer for a few minutes.
+
 ## Notes
 
 - The media folder can be moved with `BEVINBDAY_MEDIA_DIR` (default

@@ -470,3 +470,21 @@ H.264 + AAC) and then watched once in full by Chris before upload.
   scrolls rather than cutting off its foot.
 - **Hornpipe level.** The looping hornpipe plays at 80% rather than full
   volume. Under a greeting it still drops by 90%, to a tenth of that level.
+- **Mark's swing.** Clicking Mark's portrait plays a 1.6-second sword-swing
+  clip inside his medallion (frames 8–23 of `linkSwing.gif`, cropped to a
+  192 px square around the character), once, then the portrait returns. His
+  greeting starts 0.4 seconds in, on the GIF's frame 12. Clicking another
+  face, or Chris, stops the clip and restores the portrait; if that happens
+  before the greeting has started, it does not start. The clip is a sprite
+  strip (`members/MarkSwing.jpg`) stepped by `sprite.js`, not a GIF, so the
+  voice is tied to an exact frame. Under reduced motion there is no clip and
+  the greeting plays at once. If the strip fails to load, the portrait stays
+  and the greeting still plays. Any member can be given a clip through the
+  `animation` field in `app/bevinbday.py`.
+- **Jeslyn's speech bubble.** A speech bubble reading “Be sure to like and
+  subscribe to my OnlyFlams!” appears above Jeslyn's portrait at a random
+  moment 20 to 60 seconds after the party page opens, stays 5 seconds, and
+  comes back 20 to 60 seconds after it last closed. Clicking the bubble
+  closes it at once. It stops when the film is replayed and starts again
+  with the party. It is shown under reduced motion too (it does not move).
+  Any member can be given one through the `bubble` field.
