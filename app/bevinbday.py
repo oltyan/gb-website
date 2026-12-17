@@ -34,8 +34,9 @@ MEMBERS: list[dict] = [
         "name": "Mark",
         "photo": "Mark.jpg",
         "greeting": "MarkNote.mp3",
-        # Went live before the file was uploaded: browsers cached "not found".
-        "greeting_rev": 2,
+        # 2: went live before the file was uploaded, so browsers cached "not
+        # found". 3: silence trimmed from both ends of the recording.
+        "greeting_rev": 3,
         # linkSwing.gif frames 8-23; the voice starts on its frame 12.
         "animation": {"file": "MarkSwing.jpg", "delays_ms": [100] * 16, "voice_frame": 4},
     },

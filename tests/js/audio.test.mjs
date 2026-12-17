@@ -33,8 +33,8 @@ function fakeCtx() {
 const okLoad = async (url) => ({ url });
 const tick = () => new Promise((r) => setImmediate(r));
 
-test("music starts at 80% and a greeting drops it to a tenth of that", () => {
-  assert.equal(MUSIC, 0.8);
+test("music starts at 70% and a greeting drops it to a tenth of that", () => {
+  assert.equal(MUSIC, 0.7);
   assert.equal(DUCK, 0.1);
 });
 

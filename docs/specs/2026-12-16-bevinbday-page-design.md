@@ -489,7 +489,13 @@ H.264 + AAC) and then watched once in full by Chris before upload.
   with the party. It is shown under reduced motion too (it does not move).
   Any member can be given one through the `bubble` field.
 - **Greeting address revision.** Mark's greeting is requested as
-  `MarkNote.mp3?v=2`. His tile went live before the file was uploaded, and
+  `MarkNote.mp3?v=3`. His tile went live before the file was uploaded, and
   the CDN told browsers to keep that "not found" answer for four hours; the
   new address makes every browser fetch it afresh. `greeting_rev` in
   `app/bevinbday.py` does the same for any greeting that is replaced.
+- **Hornpipe level, again.** 80% was still a bit loud: the looping hornpipe
+  now plays at 70%, and under a greeting at a tenth of that.
+- **Mark's recording trimmed.** The recording had 1.2 seconds of silence
+  before his voice and 1.2 after. It is cut to the 0.66 seconds around the
+  voice (hence `?v=3`), so the voice is heard as the clip reaches its frame,
+  0.4 seconds after the click.

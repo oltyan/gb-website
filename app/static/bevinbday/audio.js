@@ -1,8 +1,8 @@
-// Web Audio for the party scene: one looping music track at 80%, one voice at
+// Web Audio for the party scene: one looping music track at 70%, one voice at
 // a time, music ducked to a tenth of that under a voice. The context must be created and
 // resumed inside a user gesture (the Play click); main.js does that.
 
-export const MUSIC = 0.8; // base level of the looping track
+export const MUSIC = 0.7; // base level of the looping track
 export const DUCK = 0.1; // share of MUSIC left under a voice
 
 function fetchLoader(ctx) {

@@ -21,7 +21,7 @@ def test_real_roster_loads():
     with_greeting = {m.name: m.greeting_url for m in members if m.greeting_url}
     assert with_greeting == {
         "Jeslyn": BASE + "members/JeslynNote.mp3",
-        "Mark": BASE + "members/MarkNote.mp3?v=2",
+        "Mark": BASE + "members/MarkNote.mp3?v=3",
         "Amanda": BASE + "members/AmandaNote.mp3",
         "Curtis": BASE + "members/CurtisNote.mp3",
     }
@@ -137,7 +137,7 @@ def test_greeting_rev_is_added_to_the_greeting_address_only():
 
 def test_marks_greeting_has_a_fresh_address():
     members = {m.name: m for m in bevinbday.load_members(BASE)}
-    assert members["Mark"].greeting_url == BASE + "members/MarkNote.mp3?v=2"
+    assert members["Mark"].greeting_url == BASE + "members/MarkNote.mp3?v=3"
     for name in ("Jeslyn", "Amanda", "Curtis"):
         assert members[name].greeting_url == BASE + f"members/{name}Note.mp3"
 
@@ -295,7 +295,7 @@ def test_marks_tile_carries_the_swing_and_no_other_does(client, on):
     assert f'data-anim="{BASE}members/MarkSwing.jpg"' in opening
     assert f'data-anim-delays="{",".join(["100"] * 16)}"' in opening
     assert 'data-anim-voice="4"' in opening
-    assert f'data-greeting="{BASE}members/MarkNote.mp3?v=2"' in opening
+    assert f'data-greeting="{BASE}members/MarkNote.mp3?v=3"' in opening
     assert sum("bday-member__anim" in f for _, f in tiles) == 1
     assert re.search(r'<span class="bday-member__anim"[^>]*\bhidden\b', full)
 
