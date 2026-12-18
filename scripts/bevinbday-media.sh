@@ -6,7 +6,7 @@
 #   scripts/bevinbday-media.sh <source-dir> <out-dir> [film.mp4]
 #
 # <out-dir> mirrors the served media folder: film.mp4, hornpipe.mp3,
-# members/<Name>.jpg, members/<Name>Note.mp3. The film defaults to the render
+# members/<Name>.jpg, members/<Name>Note.mp3, members/<Name>Sound.mp3. The film defaults to the render
 # in tools/bevinbday-film/out/ (see that folder's README).
 set -euo pipefail
 
@@ -22,6 +22,9 @@ OUT=$2
 FILM=${3:-$ROOT/tools/bevinbday-film/out/film.mp4}
 command -v ffmpeg >/dev/null || { echo "ffmpeg is required" >&2; exit 2; }
 [ -d "$SRC" ] || { echo "source folder not found: $SRC" >&2; exit 1; }
+
+# Cuts leading silence (below -40 dB); applied to the reversed audio too for the tail.
+TRIM="silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0"
 
 ff() { ffmpeg -y -loglevel error -nostdin "$@"; }
 
@@ -70,6 +73,13 @@ for name in "${MEMBERS[@]}"; do
     echo "greeting: $name"
   else
     echo "no greeting yet: $name"
+  fi
+  if sound=$(find_one "${name}Sound" mp3 wav m4a); then
+    # A short sound effect for a written message ("says" in app/bevinbday.py):
+    # silence cut from both ends, then levelled like the greetings.
+    ff -i "$sound" -vn -af "$TRIM,areverse,$TRIM,areverse,loudnorm=I=-16:TP=-1.5:LRA=11" \
+       -ar 44100 -ac 1 -c:a libmp3lame -b:a 128k "$OUT/members/${name}Sound.mp3"
+    echo "sound: $name"
   fi
 done
 

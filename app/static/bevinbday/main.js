@@ -4,6 +4,7 @@ import { createBalloons, drawBalloons } from "./balloons.js";
 import { createBounce } from "./bounce.js";
 import { createBubbleCycle } from "./bubble.js";
 import { createFireworks, drawFireworks } from "./fireworks.js";
+import { createSayStack } from "./says.js";
 import { playSprite } from "./sprite.js";
 
 const root = document.getElementById("bday");
@@ -67,6 +68,7 @@ function startParty() {
     new Image().src = tile.dataset.anim; // strip and voice ready before the click
     a.preload(tile.dataset.greeting);
   }
+  for (const tile of tiles) if (tile.dataset.saysSound) a.preload(tile.dataset.saysSound);
   for (const b of bubbles) b.start();
   startScene();
 }
@@ -75,6 +77,7 @@ function replayFilm() {
   const a = ensureAudio();
   stopScene();
   for (const b of bubbles) b.stop();
+  for (const s of sayStacks) s.stop();
   clearSpeaking();
   a.stopSpeaking();
   a.stopMusic();
@@ -138,6 +141,7 @@ function swing(tile, url) {
 for (const tile of tiles) {
   tile.addEventListener("click", () => {
     if (tile.dataset.action === "replay") { replayFilm(); return; }
+    if (tile.dataset.says) { say(tile); return; }
     const url = tile.dataset.greeting;
     if (!url) return;
     clearSpeaking();
@@ -175,6 +179,48 @@ for (const tile of tiles) {
   el.addEventListener("click", () => cycle.close());
   window.addEventListener("resize", () => { if (!el.hidden) place(); });
   bubbles.push(cycle);
+}
+
+// ---- written messages: a click plays a sound and stacks bubbles above the portrait ----
+const sayStacks = [];
+const sayByTile = new Map();
+for (const tile of tiles) {
+  if (!tile.dataset.says) continue;
+  const lines = JSON.parse(tile.dataset.says);
+  const box = document.createElement("div");
+  box.className = "bday-says";
+  box.setAttribute("aria-live", "polite");
+  canvas.parentElement.appendChild(box);
+  const els = lines.map((text) => {
+    const el = document.createElement("div");
+    el.className = "bday-bubble";
+    el.textContent = text;
+    return el;
+  });
+  const place = () => {
+    const page = canvas.parentElement.getBoundingClientRect();
+    const medal = tile.querySelector(".bday-member__medal").getBoundingClientRect();
+    box.style.left = `${medal.left + medal.width / 2 - page.left}px`;
+    box.style.top = `${medal.top - page.top}px`;
+  };
+  const stack = createSayStack({
+    count: lines.length,
+    show: (i) => { place(); box.appendChild(els[i]); }, // newest at the bottom
+    hide: (i) => { els[i].remove(); },
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (id) => clearTimeout(id),
+  });
+  window.addEventListener("resize", () => { if (box.childElementCount) place(); });
+  sayStacks.push(stack);
+  sayByTile.set(tile, stack);
+}
+function say(tile) {
+  clearSpeaking();
+  const a = ensureAudio();
+  // The sound is a garnish: if it cannot be loaded the message still shows.
+  if (tile.dataset.saysSound) a.speak(tile.dataset.saysSound).catch(() => {});
+  else a.stopSpeaking();
+  sayByTile.get(tile).start();
 }
 
 // ---- scene animation: letters, balloons, fireworks ----
