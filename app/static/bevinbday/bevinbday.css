@@ -211,13 +211,13 @@ body {
   box-shadow: 0 0 0 4px var(--gold2), 0 0 0 9px var(--red), 0 0 34px 10px rgba(240, 200, 80, 0.85),
     0 8px 14px rgba(60, 35, 10, 0.45);
 }
-/* No greeting yet, or one that failed to load: faded, no pointer. */
-.bday-member:disabled { cursor: default; color: #7c6a4e; }
-/* Bubble-only members (a speech bubble, no recording) are not faded. */
-.bday-member--bubble-only:disabled { color: var(--ink); }
-.bday-member:disabled:not(.bday-member--bubble-only) .bday-member__medal { filter: grayscale(0.2); }
+/* Nothing to play (no recording, or one that failed to load): no pointer. */
+.bday-member:disabled { cursor: default; }
+/* Only a greeting that failed to load is faded; members without a recording stay clear. */
+.bday-member.is-silent { color: #7c6a4e; }
+.bday-member.is-silent .bday-member__medal { filter: grayscale(0.2); }
 /* An opaque parchment wash, not transparency: balloons must not show through the photo. */
-.bday-member:disabled:not(.bday-member--bubble-only) .bday-member__medal::after {
+.bday-member.is-silent .bday-member__medal::after {
   content: ""; position: absolute; inset: -8px; border-radius: 50%;
   background: rgba(233, 220, 190, 0.5); pointer-events: none;
 }
