@@ -15,8 +15,10 @@ Two optional extras:
   holding an old answer for it (a "not found" from before the upload, or a
   replaced recording) fetch it afresh. Raise it whenever that is needed.
 - `"bubble": "text"`: a speech bubble that pops up beside the portrait now and
-  then. A member with a bubble and no greeting keeps a full-colour portrait
-  (no play badge, nothing to click).
+  then.
+
+A member with no greeting and no action has a plain portrait: full colour, no
+play badge, nothing to click.
 """
 
 from __future__ import annotations
@@ -41,7 +43,7 @@ MEMBERS: list[dict] = [
         # linkSwing.gif frames 8-23; the voice starts on its frame 12.
         "animation": {"file": "MarkSwing.jpg", "delays_ms": [100] * 16, "voice_frame": 4},
     },
-    # No recording: the bubble is his greeting, so his portrait is not faded.
+    # No recording: the bubble is his greeting.
     {"name": "Keith", "photo": "Keith.jpg", "greeting": None, "bubble": "Happy Birthday!"},
     {"name": "Chris", "photo": "Chris.jpg", "action": "replay"},
     {"name": "Melissa", "photo": "Melissa.jpg", "greeting": None},

@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import pytest
 
@@ -311,15 +312,24 @@ def test_jeslyn_and_keith_carry_bubbles_and_no_other_does(client, on):
     assert "Keith" in with_bubble[1]
 
 
-def test_keith_is_not_faded_and_has_no_play_badge(client, on):
-    tiles = _tiles(client.get("/bevinbday").data.decode())
-    marked = [(o, f) for o, f in tiles if "bday-member--bubble-only" in o]
-    assert len(marked) == 1
-    opening, full = marked[0]
-    assert "Keith</span>" in full
-    assert "disabled" in opening
-    assert "data-greeting" not in opening
-    assert "bday-badge" not in full
+def test_members_without_a_recording_are_not_faded(client, on):
+    # The fade is the .is-silent class, which only main.js adds (failed load).
+    html = client.get("/bevinbday").data.decode()
+    assert "is-silent" not in html
+    assert "bday-member--bubble-only" not in html
+    name_of = re.compile(r"bday-member__name\">([^<]+)<")
+    by_name = {name_of.search(f).group(1): (o, f) for o, f in _tiles(html)}
+    for name in ("Keith", "Melissa"):
+        opening, full = by_name[name]
+        assert "disabled" in opening
+        assert "data-greeting" not in opening
+        assert "bday-badge" not in full
+
+
+def test_stylesheet_fades_only_a_failed_greeting():
+    css = (Path(__file__).parent.parent / "app/static/bevinbday/bevinbday.css").read_text()
+    assert ".bday-member.is-silent .bday-member__medal::after" in css
+    assert ":disabled .bday-member__medal" not in css
 
 
 def test_member_without_greeting_is_disabled_and_has_no_badge(client, on, monkeypatch):
