@@ -90,7 +90,7 @@ docker cp ~/bevinbday-media/. gb-website-app:/data/bevinbday && docker exec gb-w
 ```
 
 Expect `film.mp4` (about 28 MB), `hornpipe.mp3` and `members/` with seven
-photos and one `<Name>Note.mp3` per recorded greeting. The volume survives
+photos, one `<Name>Note.mp3` per recorded greeting and `MelissaSound.mp3`. The volume survives
 deploys and container recreation. `docker cp` never deletes: to remove a stale
 file, `docker exec gb-website-app rm /data/bevinbday/<file>`.
 
@@ -147,6 +147,8 @@ and an iPhone.
    ```
 
 4. Speech bubble: set or remove that member's `bubble` text in `app/bevinbday.py` and merge. No media is involved.
+
+5. Written message (Melissa's speech-bubble badge): the lines and the sound's file name are that member's `says` entry in `app/bevinbday.py`. The sound is optional. Put it in the source folder as `<Name>Sound.mp3|wav|m4a` and repeat steps 3 and 5: the media script cuts the silence from both ends, levels it and writes `members/<Name>Sound.mp3`. Timing (each line stays 7 seconds, the next appears 2.5 seconds after the one before) is `SAY_STAY` and `SAY_GAP` in `app/static/bevinbday/says.js`.
 
 Put new media in the container before merging the change that uses it, and do not request a media URL before its file is in place: the CDN in front keeps a "not found" answer for a few minutes.
 

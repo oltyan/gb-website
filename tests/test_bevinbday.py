@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 
@@ -282,10 +283,9 @@ def test_roster_shows_four_play_badges_and_one_replay_badge(client, on):
     assert badged == ["Amanda", "Curtis", "Jeslyn", "Mark"]
     for name in badged:
         assert f'data-greeting="{BASE}members/{name}Note.mp3' in by_name[name][0]
-    for name in ("Keith", "Melissa"):
-        opening, full = by_name[name]
-        assert "disabled" in opening
-        assert "bday-badge" not in full
+    opening, full = by_name["Keith"]
+    assert "disabled" in opening
+    assert "bday-badge" not in full
 
 
 def test_marks_tile_carries_the_swing_and_no_other_does(client, on):
@@ -312,6 +312,59 @@ def test_jeslyn_and_keith_carry_bubbles_and_no_other_does(client, on):
     assert "Keith" in with_bubble[1]
 
 
+def test_load_members_reads_a_written_message():
+    entry = {"name": "A", "photo": "A.jpg", "says": {"lines": ["One", "Two"], "sound": "A S.mp3"}}
+    (m,) = bevinbday.load_members(BASE, [entry])
+    assert m.says == ("One", "Two")
+    assert m.says_sound_url == BASE + "members/A%20S.mp3"
+    (quiet,) = bevinbday.load_members(BASE, [{**entry, "says": {"lines": ["One"]}}])
+    assert quiet.says == ("One",)
+    assert quiet.says_sound_url is None
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"says": "Hello"},
+        {"says": {"lines": []}},
+        {"says": {"lines": ["ok", " "]}},
+        {"says": {"lines": ["ok"], "sound": "../x.mp3"}},
+        {"says": {"lines": ["ok"]}, "greeting": "ANote.mp3"},
+        {"says": {"lines": ["ok"]}, "action": "replay"},
+    ],
+)
+def test_load_members_rejects_a_bad_written_message(extra):
+    with pytest.raises(ValueError):
+        bevinbday.load_members(BASE, [{"name": "A", "photo": "A.jpg", **extra}])
+
+
+def test_melissa_has_a_written_message_with_the_level_up_sound():
+    members = {m.name: m for m in bevinbday.load_members(BASE)}
+    assert [n for n, m in members.items() if m.says] == ["Melissa"]
+    assert members["Melissa"].says == (
+        "Happy Level Up Day!",
+        "Stay beautiful, you awesome Grog Blossom!",
+    )
+    assert members["Melissa"].says_sound_url == BASE + "members/MelissaSound.mp3"
+    assert members["Melissa"].greeting_url is None
+
+
+def test_melissas_tile_has_a_speech_badge_and_her_message(client, on):
+    tiles = _tiles(client.get("/bevinbday").data.decode())
+    saying = [(o, f) for o, f in tiles if "data-says=" in o]
+    assert len(saying) == 1
+    opening, full = saying[0]
+    assert "Melissa</span>" in full
+    assert "disabled" not in opening
+    assert "data-greeting" not in opening
+    lines = json.loads(re.search(r"data-says='([^']*)'", opening).group(1))
+    assert lines == ["Happy Level Up Day!", "Stay beautiful, you awesome Grog Blossom!"]
+    assert f'data-says-sound="{BASE}members/MelissaSound.mp3"' in opening
+    assert "bday-badge--says" in full
+    assert "bday-badge--play" not in full
+    assert sum("bday-badge--says" in f for _, f in tiles) == 1
+
+
 def test_members_without_a_recording_are_not_faded(client, on):
     # The fade is the .is-silent class, which only main.js adds (failed load).
     html = client.get("/bevinbday").data.decode()
@@ -319,11 +372,10 @@ def test_members_without_a_recording_are_not_faded(client, on):
     assert "bday-member--bubble-only" not in html
     name_of = re.compile(r"bday-member__name\">([^<]+)<")
     by_name = {name_of.search(f).group(1): (o, f) for o, f in _tiles(html)}
-    for name in ("Keith", "Melissa"):
-        opening, full = by_name[name]
-        assert "disabled" in opening
-        assert "data-greeting" not in opening
-        assert "bday-badge" not in full
+    opening, full = by_name["Keith"]
+    assert "disabled" in opening
+    assert "data-greeting" not in opening
+    assert "bday-badge" not in full
 
 
 def test_stylesheet_fades_only_a_failed_greeting():
@@ -411,6 +463,7 @@ def test_main_imports_only_its_sibling_modules(client):
         "./bounce.js",
         "./bubble.js",
         "./fireworks.js",
+        "./says.js",
         "./sprite.js",
     ]
 

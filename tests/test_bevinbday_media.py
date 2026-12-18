@@ -49,6 +49,12 @@ def src(tmp_path):
     _tone(d / "CurtisNote.m4a")
     _tone(d / "amandaNote.mp3")  # lower-case "a", as in the real source folder
     _tone(d / "MarkNote.WAV")
+    # One second of silence, two of tone, one of silence.
+    _ff(
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+        "-af", "adelay=1000:all=1,apad=pad_dur=1",
+        str(d / "MelissaSound.wav"),
+    )  # fmt: skip
     _picture(d / "Bevin.png")
     return d
 
@@ -107,6 +113,19 @@ def test_m4a_and_wav_greetings_come_out_as_mp3(src, film, tmp_path):
     assert _run(src, out, film).returncode == 0
     for name in ("CurtisNote.mp3", "MarkNote.mp3", "AmandaNote.mp3"):
         assert _probe(out / "members" / name, "stream=codec_name") == "mp3", name
+
+
+def test_a_members_sound_is_trimmed_of_silence_at_both_ends(src, film, tmp_path):
+    out = tmp_path / "out"
+    r = _run(src, out, film)
+    assert r.returncode == 0, r.stderr
+    assert "sound: Melissa" in r.stdout
+    sound = out / "members" / "MelissaSound.mp3"
+    assert _probe(sound, "stream=codec_name") == "mp3"
+    assert 1.8 < float(_probe(sound, "format=duration")) < 2.3
+    assert [p.name for p in (out / "members").glob("*Sound.mp3")] == ["MelissaSound.mp3"]
+    wanted = {m["says"]["sound"] for m in bevinbday.MEMBERS if m.get("says", {}).get("sound")}
+    assert wanted == {"MelissaSound.mp3"}
 
 
 def test_photo_names_are_matched_without_regard_to_case(src, film, tmp_path):

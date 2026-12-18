@@ -6,7 +6,7 @@ folder. File names are case-sensitive: names here must match the uploaded
 files exactly. `greeting` is None until that member's recording is uploaded.
 An entry with `"action": "replay"` has no greeting: its tile replays the film.
 
-Two optional extras:
+Optional extras:
 - `"animation": {"file", "delays_ms", "voice_frame"}`: a horizontal sprite strip
   (one square frame per delay, made by scripts/bevinbday-sprite.sh) shown in
   the medallion when the tile is clicked. The greeting starts when the strip
@@ -16,8 +16,12 @@ Two optional extras:
   replaced recording) fetch it afresh. Raise it whenever that is needed.
 - `"bubble": "text"`: a speech bubble that pops up beside the portrait now and
   then.
+- `"says": {"lines": [...], "sound": "<Name>Sound.mp3"}`: a written message in
+  place of a recording. The tile gets a speech-bubble badge; a click plays the
+  sound (optional) and pops the lines up above the portrait one under the
+  other. Cannot be combined with a greeting or an action.
 
-A member with no greeting and no action has a plain portrait: full colour, no
+A member with no greeting, no message and no action has a plain portrait: full colour, no
 play badge, nothing to click.
 """
 
@@ -46,7 +50,15 @@ MEMBERS: list[dict] = [
     # No recording: the bubble is his greeting.
     {"name": "Keith", "photo": "Keith.jpg", "greeting": None, "bubble": "Happy Birthday!"},
     {"name": "Chris", "photo": "Chris.jpg", "action": "replay"},
-    {"name": "Melissa", "photo": "Melissa.jpg", "greeting": None},
+    {
+        "name": "Melissa",
+        "photo": "Melissa.jpg",
+        "greeting": None,
+        "says": {
+            "lines": ["Happy Level Up Day!", "Stay beautiful, you awesome Grog Blossom!"],
+            "sound": "MelissaSound.mp3",
+        },
+    },
     {"name": "Amanda", "photo": "Amanda.jpg", "greeting": "AmandaNote.mp3"},
     {"name": "Curtis", "photo": "Curtis.jpg", "greeting": "CurtisNote.mp3"},
 ]
@@ -67,6 +79,8 @@ class Member:
     replays_film: bool = False
     animation: Animation | None = None
     bubble: str | None = None
+    says: tuple[str, ...] = ()
+    says_sound_url: str | None = None
 
 
 def _base(base_url: str) -> str:
@@ -113,6 +127,32 @@ def _animation(entry: dict, base_url: str, has_greeting: bool) -> Animation | No
     )
 
 
+def _says(entry: dict, base_url: str, exclusive: bool) -> tuple[tuple[str, ...], str | None]:
+    raw = entry.get("says")
+    if raw is None:
+        return (), None
+    name = entry.get("name")
+    if not isinstance(raw, dict):
+        raise ValueError(f"bevinbday member {name!r}: says must be a mapping")
+    if not exclusive:
+        raise ValueError(
+            f"bevinbday member {name!r}: says cannot be combined with a greeting or an action"
+        )
+    lines = raw.get("lines")
+    if (
+        not isinstance(lines, list)
+        or not lines
+        or not all(isinstance(x, str) and x.strip() for x in lines)
+    ):
+        raise ValueError(f"bevinbday member {name!r}: says lines must be text")
+    sound = raw.get("sound")
+    sound_url = None
+    if sound is not None:
+        file = _file_name({"name": name, "says sound": sound}, "says sound")
+        sound_url = asset_url(base_url, f"members/{file}")
+    return tuple(lines), sound_url
+
+
 def load_members(base_url: str, raw: list[dict] | None = None) -> list[Member]:
     entries = MEMBERS if raw is None else raw
     out: list[Member] = []
@@ -140,6 +180,7 @@ def load_members(base_url: str, raw: list[dict] | None = None) -> list[Member]:
         bubble = entry.get("bubble")
         if bubble is not None and (not isinstance(bubble, str) or not bubble.strip()):
             raise ValueError(f"bevinbday member {name!r}: bubble must be text")
+        says, says_sound_url = _says(entry, base_url, exclusive=not greeting and not action)
         out.append(
             Member(
                 name=name,
@@ -148,6 +189,8 @@ def load_members(base_url: str, raw: list[dict] | None = None) -> list[Member]:
                 replays_film=action == "replay",
                 animation=_animation(entry, base_url, bool(greeting)),
                 bubble=bubble,
+                says=says,
+                says_sound_url=says_sound_url,
             )
         )
     return out
